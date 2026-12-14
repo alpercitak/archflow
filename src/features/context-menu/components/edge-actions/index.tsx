@@ -11,7 +11,7 @@ import {
   deleteEdgeActionAtom,
   edgesAtom,
   updateEdgeLabelActionAtom,
-  updateEdgeNumberActionAtom,
+  updateEdgeSettingsActionAtom,
 } from '@/stores/diagram';
 import { MAX_RETRIES } from '@/stores/simulation/constants';
 import styles from './index.module.css';
@@ -24,7 +24,7 @@ export default function EdgeActions({ edgeId }: Props) {
   const edge = useAtomValue(edgesAtom).find((e) => e.id === edgeId);
   const updateLabel = useSetAtom(updateEdgeLabelActionAtom);
   const deleteEdge = useSetAtom(deleteEdgeActionAtom);
-  const updateNumber = useSetAtom(updateEdgeNumberActionAtom);
+  const updateSettings = useSetAtom(updateEdgeSettingsActionAtom);
   const setContextMenu = useSetAtom(contextMenuAtom);
   const { historyKey, onFocus } = useEditHistoryKey();
 
@@ -58,7 +58,7 @@ export default function EdgeActions({ edgeId }: Props) {
           value={edge.sharePct ?? 100}
           max={100}
           onFocus={onFocus}
-          onCommit={(value) => updateNumber({ edgeId, field: 'sharePct', value, historyKey: historyKey.current })}
+          onCommit={(sharePct) => updateSettings({ edgeId, settings: { sharePct }, historyKey: historyKey.current })}
         />
       </div>
       <div className={styles['edge-actions__number']} onKeyDown={onKeyDown}>
@@ -69,7 +69,7 @@ export default function EdgeActions({ edgeId }: Props) {
           max={MAX_RETRIES}
           onFocus={onFocus}
           onCommit={(value) =>
-            updateNumber({ edgeId, field: 'retries', value: Math.floor(value), historyKey: historyKey.current })
+            updateSettings({ edgeId, settings: { retries: Math.floor(value) }, historyKey: historyKey.current })
           }
         />
       </div>
@@ -80,10 +80,18 @@ export default function EdgeActions({ edgeId }: Props) {
           value={edge.timeoutMs ?? 0}
           onFocus={onFocus}
           onCommit={(value) =>
-            updateNumber({ edgeId, field: 'timeoutMs', value: value || undefined, historyKey: historyKey.current })
+            updateSettings({ edgeId, settings: { timeoutMs: value || undefined }, historyKey: historyKey.current })
           }
         />
       </div>
+      <label className={styles['edge-actions__toggle']}>
+        <span>Circuit breaker</span>
+        <input
+          type="checkbox"
+          checked={edge.breaker ?? false}
+          onChange={(event) => updateSettings({ edgeId, settings: { breaker: event.target.checked || undefined } })}
+        />
+      </label>
       <div className={styles['edge-actions__divider']} />
       <Button onClick={() => deleteEdge(edgeId)}>
         <Icon icon={X} />

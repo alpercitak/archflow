@@ -10,6 +10,14 @@
   stroke-dasharray: 5 4;
   opacity: 0.6;
 }
+.edge-item__path--open {
+  stroke: var(--red);
+  stroke-dasharray: 3 3;
+}
+.edge-item__path--half-open {
+  stroke: var(--amber);
+  stroke-dasharray: 8 3;
+}
 .edge-item:hover .edge-item__path {
   stroke: var(--accent);
   stroke-width: 2;

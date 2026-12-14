@@ -74,7 +74,8 @@ export const isEdge = (value: unknown): value is DiagramEdge =>
   PORTS.includes(value.toPort as Port) &&
   isOptionalPercent(value.sharePct) &&
   isOptionalRetries(value.retries) &&
-  isOptionalTimeout(value.timeoutMs);
+  isOptionalTimeout(value.timeoutMs) &&
+  (value.breaker === undefined || typeof value.breaker === 'boolean');
 
 export const hasUniqueIds = (items: Array<{ id: number }>): boolean =>
   new Set(items.map((item) => item.id)).size === items.length;

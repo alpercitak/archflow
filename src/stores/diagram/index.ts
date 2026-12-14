@@ -217,20 +217,23 @@ export const updateEdgeLabelActionAtom = atom(
   },
 );
 
-export const updateEdgeNumberActionAtom = atom(
+export const updateEdgeSettingsActionAtom = atom(
   null,
   (
     _,
     set,
     {
       edgeId,
-      field,
-      value,
+      settings,
       historyKey,
-    }: { edgeId: number; field: 'sharePct' | 'retries' | 'timeoutMs'; value: number | undefined; historyKey?: string },
+    }: {
+      edgeId: number;
+      settings: Partial<Pick<DiagramEdge, 'sharePct' | 'retries' | 'timeoutMs' | 'breaker'>>;
+      historyKey?: string;
+    },
   ) => {
     set(checkpointActionAtom, historyKey);
-    set(edgesAtom, (prev) => prev.map((edge) => (edge.id === edgeId ? { ...edge, [field]: value } : edge)));
+    set(edgesAtom, (prev) => prev.map((edge) => (edge.id === edgeId ? { ...edge, ...settings } : edge)));
   },
 );
 

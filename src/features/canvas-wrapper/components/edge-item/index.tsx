@@ -3,7 +3,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import type { MouseEvent } from 'react';
 import { contextMenuAtom } from '@/stores/context-menu';
 import { nodeByIdAtom, nodeSizesAtom } from '@/stores/diagram';
-import { simulationResultAtom } from '@/stores/simulation';
+import { simBreakersAtom, simulationResultAtom } from '@/stores/simulation';
 import type { DiagramEdge } from '@/types';
 import { getCubicPath } from '@/utils/cubic-path';
 import { edgeText } from '@/utils/edge-text';
@@ -20,6 +20,7 @@ export default function EdgeItem({ edge }: Props) {
   const toNode = useAtomValue(nodeByIdAtom(edge.to));
   const simResult = useAtomValue(simulationResultAtom);
   const sizes = useAtomValue(nodeSizesAtom);
+  const breakers = useAtomValue(simBreakersAtom);
 
   if (!fromNode || !toNode) {
     return null;
@@ -33,7 +34,9 @@ export default function EdgeItem({ edge }: Props) {
   const ignored = simResult?.ignoredEdgeIds.includes(edge.id) ?? false;
   const rps = simResult?.edges.get(edge.id);
   const traffic = ignored ? 'cycle, not simulated' : rps === undefined ? '' : `${Math.round(rps)} rps`;
-  const labelText = [edgeText(edge), traffic].filter(Boolean).join(' · ');
+  const phase = simResult && edge.breaker ? breakers.get(edge.id)?.phase : undefined;
+  const tripped = phase === 'open' || phase === 'half-open' ? phase : undefined;
+  const labelText = [edgeText(edge), tripped, traffic].filter(Boolean).join(' · ');
 
   const openMenu = (event: MouseEvent) => {
     event.preventDefault();
@@ -43,7 +46,11 @@ export default function EdgeItem({ edge }: Props) {
   return (
     <g className={styles['edge-item']}>
       <path
-        className={clsx(styles['edge-item__path'], ignored && styles['edge-item__path--ignored'])}
+        className={clsx(
+          styles['edge-item__path'],
+          ignored && styles['edge-item__path--ignored'],
+          tripped && styles[`edge-item__path--${tripped}`],
+        )}
         d={d}
         markerEnd="url(#arrowhead)"
       />

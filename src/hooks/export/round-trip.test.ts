@@ -32,6 +32,7 @@ const edges = DEFAULT_EDGES.map((edge, i) => ({
   sharePct: 40,
   retries: 2,
   timeoutMs: i === 0 ? undefined : 250,
+  breaker: i === 0 ? undefined : true,
 }));
 
 const text = (result: ExportResult): Promise<string> => {

@@ -5,7 +5,7 @@ describe('callTarget', () => {
   const target = [{ weight: 1, ok: 1, ms: 100 }];
 
   test('passes a target through without retries or timeout', () => {
-    expect(callTarget(target, 0, undefined)).toEqual({ classes: target, attempts: 1, waitRatio: 1 });
+    expect(callTarget(target, 0, undefined)).toEqual({ classes: target, attempts: 1, failure: 0, waitRatio: 1 });
   });
 
   test('fails the slow tail of answers and stops waiting for it', () => {

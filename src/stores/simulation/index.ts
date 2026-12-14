@@ -2,13 +2,15 @@ import { atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import { edgesAtom, nodesAtom, replaceDiagramActionAtom } from '@/stores/diagram';
 import type { DiagramSnapshot } from '@/stores/diagram/index.types';
-import type { NodeHealth, SimEvent, SimSample } from '@/types';
+import type { BreakerState, NodeHealth, SimEvent, SimSample } from '@/types';
 import { analyzeCapacity } from '@/utils/analyze-capacity';
 import { stepAutoFail } from '@/utils/auto-fail';
+import { breakerAllowance } from '@/utils/breaker-allowance';
 import { effectiveHealth } from '@/utils/effective-health';
 import { healthChanges } from '@/utils/health-changes';
 import { sameSimInputs } from '@/utils/same-sim-inputs';
 import { simulate } from '@/utils/simulate';
+import { stepBreakers } from '@/utils/step-breakers';
 import { SIM_HISTORY_SIZE, type SIM_SPEEDS } from './constants';
 
 export type SimSpeed = (typeof SIM_SPEEDS)[number];
@@ -24,6 +26,7 @@ export const simAutoFailAtom = atom(true);
 export const simOverloadAtom = atom<ReadonlyMap<number, number>>(new Map());
 export const simRecoverAtAtom = atom<ReadonlyMap<number, number>>(new Map());
 export const simEventsAtom = atom<Array<SimEvent>>([]);
+export const simBreakersAtom = atom<ReadonlyMap<number, BreakerState>>(new Map());
 
 const simNodesAtom = selectAtom(nodesAtom, (nodes) => nodes, sameSimInputs);
 
@@ -33,7 +36,13 @@ export const effectiveHealthAtom = atom((get) =>
 
 export const simulationResultAtom = atom((get) =>
   get(simulationEnabledAtom)
-    ? simulate(get(simNodesAtom), get(edgesAtom), get(simTimeAtom), get(effectiveHealthAtom))
+    ? simulate(
+        get(simNodesAtom),
+        get(edgesAtom),
+        get(simTimeAtom),
+        get(effectiveHealthAtom),
+        breakerAllowance(get(simBreakersAtom), get(edgesAtom)),
+      )
     : null,
 );
 
@@ -70,6 +79,7 @@ export const tickSimulationActionAtom = atom(null, (get, set, dtS: number) => {
 
   const events = healthChanges(healthBefore, get(effectiveHealthAtom), t);
   set(simEventsAtom, (prev) => [...prev, ...events].slice(-SIM_HISTORY_SIZE));
+  set(simBreakersAtom, stepBreakers(get(simBreakersAtom), get(edgesAtom), result, t, dtS));
 });
 
 export const setNodeHealthActionAtom = atom(
@@ -99,6 +109,7 @@ export const resetSimulationActionAtom = atom(null, (_, set) => {
   set(simOverloadAtom, new Map());
   set(simRecoverAtAtom, new Map());
   set(simEventsAtom, []);
+  set(simBreakersAtom, new Map());
 });
 
 // Loads a different diagram. Node ids repeat between diagrams, so no simulation state may carry over.

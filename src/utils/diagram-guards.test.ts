@@ -144,3 +144,10 @@ describe('edge timeout', () => {
     }
   });
 });
+
+describe('edge breaker', () => {
+  test('is on or off', () => {
+    expect(isEdge({ ...edge, breaker: true })).toBe(true);
+    expect(isEdge({ ...edge, breaker: 'yes' })).toBe(false);
+  });
+});

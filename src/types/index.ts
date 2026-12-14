@@ -60,7 +60,19 @@ export type DiagramEdge = {
   retries?: number;
   // How long the source waits for an answer before counting the attempt as failed. Absent means forever.
   timeoutMs?: number;
+  // Stops calling a target that keeps failing, then probes it before resuming.
+  breaker?: boolean;
 };
+
+export interface BreakerState {
+  phase: 'closed' | 'open' | 'half-open';
+  // When an open or half-open phase ends.
+  untilS: number;
+  // How long a closed breaker has seen too many failures.
+  failingS: number;
+  // The connection's ends, so that a reused edge id doesn't inherit another breaker's state.
+  route: string;
+}
 
 export type ConnectingState = {
   nodeId: number;
@@ -111,5 +123,7 @@ export interface SimResult {
   clientLatencyMs: Map<number, number>;
   throughputRps: number;
   droppedRps: number;
+  // Share of attempts failing on each connection that was called.
+  edgeFailures: Map<number, number>;
   ignoredEdgeIds: Array<number>;
 }

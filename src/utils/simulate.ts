@@ -69,15 +69,27 @@ const queueFactor = (utilization: number): number =>
 const shareOf = ({ edge }: Link): number => (edge.sharePct ?? 100) / 100;
 
 /** The fraction of requests each outgoing link carries. Routing nodes split by weight; others call each link's share. */
-const callsOf = (node: SimNode, outs: Array<Link>, health: ReadonlyMap<number, NodeHealth>) => {
+const callsOf = (
+  node: SimNode,
+  outs: Array<Link>,
+  health: ReadonlyMap<number, NodeHealth>,
+  breakers: ReadonlyMap<number, number>,
+) => {
+  const allowOf = ({ edge }: Link) => breakers.get(edge.id) ?? 1;
   const used = outs.filter((l) => shareOf(l) > 0);
   if (!ROUTING_TYPES.has(node.type)) {
-    return used.map((link) => ({ link, p: shareOf(link) }));
+    return used.map((link) => ({ link, p: shareOf(link), allow: allowOf(link) }));
   }
   const live = used.filter((l) => health.get(l.to.id) !== 'down');
   const targets = live.length > 0 ? live : used;
-  const totalShare = targets.reduce((sum, l) => sum + shareOf(l), 0);
-  return targets.map((link) => ({ link, p: shareOf(link) / totalShare }));
+  // While some target's breaker is closed, requests are routed around the others, apart from probes. With none closed,
+  // there is nowhere else to go and the breakers reject.
+  const reroute = targets.some((l) => allowOf(l) === 1);
+  const weightOf = (link: Link) => shareOf(link) * (reroute ? allowOf(link) : 1);
+  const totalWeight = targets.reduce((sum, l) => sum + weightOf(l), 0);
+  return targets
+    .filter((l) => weightOf(l) > 0)
+    .map((link) => ({ link, p: weightOf(link) / totalWeight, allow: reroute ? 1 : allowOf(link) }));
 };
 
 /**
@@ -94,6 +106,8 @@ export const simulate = (
   edges: Array<DiagramEdge>,
   t = 0,
   health: ReadonlyMap<number, NodeHealth> = new Map(),
+  // Share of requests let through, for connections whose circuit breaker isn't closed.
+  breakers: ReadonlyMap<number, number> = new Map(),
 ): SimResult => {
   const active = nodes.filter(isSimNode);
   const byId = new Map(active.map((n) => [n.id, n] as const));
@@ -154,10 +168,11 @@ export const simulate = (
         node,
         flowing.filter((l) => l.from === node),
         health,
+        breakers,
       );
       const missRate = CACHING_TYPES.has(node.type) ? 1 - (node.hitPct ?? 0) / 100 : 1;
-      for (const { link, p } of calls) {
-        const rps = processed * missRate * p * (attempts.get(link.edge.id) ?? 1);
+      for (const { link, p, allow } of calls) {
+        const rps = processed * missRate * p * allow * (attempts.get(link.edge.id) ?? 1);
         edgeRps.set(link.edge.id, rps);
         inbound.set(link.to.id, (inbound.get(link.to.id) ?? 0) + rps);
       }
@@ -181,13 +196,16 @@ export const simulate = (
 
     const expected = new Map<number, number>();
     const success = new Map<number, Array<RequestClass>>();
+    const edgeFailures = new Map<number, number>();
     for (const { node, result, calls, missRate, served } of results.toReversed()) {
-      const downstream = calls.map(({ link, p }) => {
-        const { classes, waitRatio } = callTarget(
+      const downstream = calls.map(({ link, p, allow }) => {
+        const { classes, waitRatio, failure } = callTarget(
           success.get(link.to.id) ?? [],
           link.edge.retries ?? 0,
           link.edge.timeoutMs,
+          allow,
         );
+        edgeFailures.set(link.edge.id, failure);
         return {
           p,
           ms: (expected.get(link.to.id) ?? 0) * waitRatio * (attempts.get(link.edge.id) ?? 1),
@@ -231,7 +249,7 @@ export const simulate = (
       );
     }
 
-    return { edgeRps, results, expected, success };
+    return { edgeRps, results, expected, success, edgeFailures };
   };
 
   const retrying = flowing.filter(({ edge }) => (edge.retries ?? 0) > 0);
@@ -256,7 +274,7 @@ export const simulate = (
     );
     pass = run(attempts);
   }
-  const { edgeRps, results, expected, success } = pass;
+  const { edgeRps, results, expected, success, edgeFailures } = pass;
 
   let loadRps = 0;
   let throughputRps = 0;
@@ -285,6 +303,7 @@ export const simulate = (
     clientLatencyMs,
     throughputRps,
     droppedRps,
+    edgeFailures,
     ignoredEdgeIds: [...ignored],
   };
 };

@@ -37,6 +37,14 @@ export const RETRY_DAMPING = 0.25;
 // Kinds of request tracked per node; beyond this, the most alike are merged.
 export const MAX_REQUEST_CLASSES = 8;
 
+// A circuit breaker opens after failures stay above the threshold, rejects everything for a while, then lets a few
+// probes through: it closes if they mostly succeed and opens again if not.
+export const BREAKER_FAILURE_THRESHOLD = 0.5;
+export const BREAKER_TRIP_S = 2;
+export const BREAKER_OPEN_S = 10;
+export const BREAKER_PROBE_SHARE = 0.1;
+export const BREAKER_PROBE_S = 2;
+
 export const SIM_TICK_MS = 100;
 export const SIM_SPEEDS = [1, 2, 5, 10] as const;
 export const SIM_HISTORY_SIZE = 300;

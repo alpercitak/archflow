@@ -13,6 +13,7 @@ const resultWith = (status: SimStatus): SimResult => {
     clientLatencyMs: new Map(),
     throughputRps: 0,
     droppedRps: 0,
+    edgeFailures: new Map(),
     ignoredEdgeIds: [],
   };
 };
