@@ -3,6 +3,7 @@ import { selectAtom } from 'jotai/utils';
 import { edgesAtom, nodesAtom, replaceDiagramActionAtom } from '@/stores/diagram';
 import type { DiagramSnapshot } from '@/stores/diagram/index.types';
 import type { NodeHealth, SimEvent, SimSample } from '@/types';
+import { analyzeCapacity } from '@/utils/analyze-capacity';
 import { stepAutoFail } from '@/utils/auto-fail';
 import { effectiveHealth } from '@/utils/effective-health';
 import { healthChanges } from '@/utils/health-changes';
@@ -33,6 +34,12 @@ export const effectiveHealthAtom = atom((get) =>
 export const simulationResultAtom = atom((get) =>
   get(simulationEnabledAtom)
     ? simulate(get(simNodesAtom), get(edgesAtom), get(simTimeAtom), get(effectiveHealthAtom))
+    : null,
+);
+
+export const capacityReportAtom = atom((get) =>
+  get(simulationEnabledAtom)
+    ? analyzeCapacity(get(simNodesAtom), get(edgesAtom), get(simTimeAtom), get(effectiveHealthAtom))
     : null,
 );
 

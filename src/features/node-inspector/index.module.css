@@ -1,4 +1,5 @@
 .node-inspector {
+  width: 264px;
   min-width: 264px;
   background: var(--surface);
   border-left: 1px solid var(--border);

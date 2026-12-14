@@ -4,8 +4,9 @@ import { Circle, Diamond } from 'lucide-react';
 import { useMemo } from 'react';
 import NodeActions from '@/components/app/node-actions';
 import { edgesAtom, nodesAtom, selectedNodeIdAtom } from '@/stores/diagram';
-import { effectiveHealthAtom, simulationResultAtom } from '@/stores/simulation';
+import { capacityReportAtom, effectiveHealthAtom, simulationResultAtom } from '@/stores/simulation';
 import { CACHING_TYPES, SIM_DEFAULTS } from '@/stores/simulation/constants';
+import CapacityReport from './components/capacity-report';
 import FaultFields from './components/fault-fields';
 import InputField from './components/input-field';
 import NumberField from './components/number-field';
@@ -18,6 +19,7 @@ export default function NodeInspector() {
   const selectedNodeId = useAtomValue(selectedNodeIdAtom);
   const simResult = useAtomValue(simulationResultAtom);
   const health = useAtomValue(effectiveHealthAtom);
+  const report = useAtomValue(capacityReportAtom);
 
   const selectedNode = useMemo(() => nodes.find((node) => node.id === selectedNodeId) ?? null, [nodes, selectedNodeId]);
 
@@ -31,10 +33,14 @@ export default function NodeInspector() {
   if (!selectedNode) {
     return (
       <div className={clsx(styles['node-inspector'], styles['node-inspector--empty'])}>
-        <div className={styles['node-inspector__empty']}>
-          <Diamond />
-          <div className={styles['node-inspector__empty-title']}>Select a node to inspect its properties</div>
-        </div>
+        {report ? (
+          <CapacityReport report={report} />
+        ) : (
+          <div className={styles['node-inspector__empty']}>
+            <Diamond />
+            <div className={styles['node-inspector__empty-title']}>Select a node to inspect its properties</div>
+          </div>
+        )}
       </div>
     );
   }

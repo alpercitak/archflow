@@ -20,14 +20,19 @@ const IDLE: SimNodeResult = { inRps: 0, utilization: 0, status: 'idle', latencyM
 
 const isSimNode = (node: DiagramNode): node is SimNode => node.type !== 'note';
 
+/** Requests per second the node can take, across its instances. */
+export const capacityOf = (node: SimNode, health: NodeHealth | undefined): number => {
+  const capacity = (node.capacity ?? SIM_DEFAULTS[node.type].capacity) * (node.replicas ?? 1);
+  return health === 'degraded' ? capacity * DEGRADED_CAPACITY_FACTOR : capacity;
+};
+
 const paramsOf = (node: SimNode, t: number, health: NodeHealth | undefined) => {
   const defaults = SIM_DEFAULTS[node.type];
-  const capacity = (node.capacity ?? defaults.capacity) * (node.replicas ?? 1);
   const latencyMs = node.latencyMs ?? defaults.latencyMs;
   const degraded = health === 'degraded';
   return {
     load: loadAt(node.load ?? defaults.load, node.profile, t),
-    capacity: degraded ? capacity * DEGRADED_CAPACITY_FACTOR : capacity,
+    capacity: capacityOf(node, health),
     latencyMs: degraded ? latencyMs * DEGRADED_LATENCY_FACTOR : latencyMs,
   };
 };
