@@ -6,7 +6,7 @@
   background: var(--border);
   margin: 4px 0;
 }
-.edge-actions__share {
+.edge-actions__number {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,6 +16,6 @@
   font-size: 11px;
   color: var(--text2);
 }
-.edge-actions__share input {
+.edge-actions__number input {
   width: 72px;
 }

@@ -1,3 +1,4 @@
+import { MAX_RETRIES } from '@/stores/simulation/constants';
 import type { DiagramEdge, DiagramNode, LoadProfileKind, NodeHealth, NodeTemplate, NodeType, Port } from '@/types';
 import { NODE_TYPES } from '@/utils/node-tag';
 
@@ -15,6 +16,9 @@ const isOptionalPercent = (value: unknown): boolean =>
 
 const isOptionalReplicas = (value: unknown): boolean =>
   value === undefined || (Number.isInteger(value) && Number(value) >= 1);
+
+const isOptionalRetries = (value: unknown): boolean =>
+  value === undefined || (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_RETRIES);
 
 const LOAD_PROFILE_KINDS: ReadonlyArray<LoadProfileKind> = ['ramp', 'spike', 'wave'];
 
@@ -66,7 +70,8 @@ export const isEdge = (value: unknown): value is DiagramEdge =>
   typeof value.label === 'string' &&
   PORTS.includes(value.fromPort as Port) &&
   PORTS.includes(value.toPort as Port) &&
-  isOptionalPercent(value.sharePct);
+  isOptionalPercent(value.sharePct) &&
+  isOptionalRetries(value.retries);
 
 export const hasUniqueIds = (items: Array<{ id: number }>): boolean =>
   new Set(items.map((item) => item.id)).size === items.length;

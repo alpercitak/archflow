@@ -335,3 +335,34 @@ describe('traffic share and hit ratio', () => {
     expect(result.droppedRps).toBe(0);
   });
 });
+
+describe('retries', () => {
+  const retrying = (id: number, from: number, to: number, retries: number): DiagramEdge => ({
+    ...edge(id, from, to),
+    retries,
+  });
+
+  test('change nothing while every request succeeds', () => {
+    const nodes = [node(1, 'client', { load: 100 }), node(2, 'service')];
+    expect(simulate(nodes, [retrying(1, 1, 2, 3)])).toEqual(simulate(nodes, [edge(1, 1, 2)]));
+  });
+
+  test('pile extra load on an overloaded service without getting more through', () => {
+    const nodes = [node(1, 'client', { load: 330 }), node(2, 'service', { capacity: 300 })];
+    const result = simulate(nodes, [retrying(1, 1, 2, 2)]);
+    // Fails per attempt f, where f^3 = 1 - 300 / 330, so the service receives 300 / (1 - f).
+    const failure = (1 - 300 / 330) ** (1 / 3);
+    expect(result.nodes.get(2)?.inRps).toBeCloseTo(300 / (1 - failure), 2);
+    expect(result.edges.get(1)).toBeCloseTo(300 / (1 - failure), 2);
+    expect(result.throughputRps).toBeCloseTo(300, 2);
+    expect(result.droppedRps).toBeCloseTo(30, 2);
+  });
+
+  test('multiply through layers when the last one is down', () => {
+    const nodes = [node(1, 'client', { load: 100 }), node(2, 'service', { capacity: 1000 }), node(3, 'db')];
+    const result = simulate(nodes, [retrying(1, 1, 2, 2), retrying(2, 2, 3, 2)], 0, new Map([[3, 'down']]));
+    expect(result.nodes.get(2)?.inRps).toBeCloseTo(300);
+    expect(result.nodes.get(3)?.inRps).toBeCloseTo(900);
+    expect(result.throughputRps).toBe(0);
+  });
+});

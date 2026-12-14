@@ -217,11 +217,20 @@ export const updateEdgeLabelActionAtom = atom(
   },
 );
 
-export const updateEdgeShareActionAtom = atom(
+export const updateEdgeNumberActionAtom = atom(
   null,
-  (_, set, { edgeId, sharePct, historyKey }: { edgeId: number; sharePct: number; historyKey?: string }) => {
+  (
+    _,
+    set,
+    {
+      edgeId,
+      field,
+      value,
+      historyKey,
+    }: { edgeId: number; field: 'sharePct' | 'retries'; value: number; historyKey?: string },
+  ) => {
     set(checkpointActionAtom, historyKey);
-    set(edgesAtom, (prev) => prev.map((edge) => (edge.id === edgeId ? { ...edge, sharePct } : edge)));
+    set(edgesAtom, (prev) => prev.map((edge) => (edge.id === edgeId ? { ...edge, [field]: value } : edge)));
   },
 );
 

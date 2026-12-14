@@ -4,11 +4,14 @@ import {
   DEGRADED_CAPACITY_FACTOR,
   DEGRADED_LATENCY_FACTOR,
   MAX_QUEUE_FACTOR,
+  RETRY_MAX_PASSES,
+  RETRY_TOLERANCE,
   ROUTING_TYPES,
   SIM_DEFAULTS,
   WARN_UTILIZATION,
 } from '@/stores/simulation/constants';
 import type { DiagramEdge, DiagramNode, NodeHealth, NodeType, SimNodeResult, SimResult, SimStatus } from '@/types';
+import { expectedAttempts } from '@/utils/expected-attempts';
 import { expectedSlowest } from '@/utils/expected-slowest';
 import { findBackEdges } from '@/utils/find-back-edges';
 import { loadAt } from '@/utils/load-at';
@@ -68,6 +71,7 @@ const callsOf = (node: SimNode, outs: Array<Link>, health: ReadonlyMap<number, N
  * Pushes client request rates at time t (seconds) through the diagram in topological order and estimates latency and throughput.
  * Down nodes drop all inbound traffic. Load balancers and gateways route each request to one healthy target, weighted by share; other nodes call each target
  * for its share of requests. Cache and CDN hits are answered without calling onward.
+ * A connection with retries sends failed requests again, which adds load downstream; a failed attempt takes as long as a successful one.
  * Edges that close a cycle, such as a drawn reply, carry no traffic.
  * Queues are asynchronous: their consumers still receive load, but their latency and failures don't count against the client request.
  */
@@ -109,76 +113,100 @@ export const simulate = (
       }
     }
   }
-  const inbound = new Map<number, number>();
-  const edgeRps = new Map(links.map(({ edge }) => [edge.id, 0]));
-  const results: Array<{
-    node: SimNode;
-    result: SimNodeResult;
-    calls: ReturnType<typeof callsOf>;
-    missRate: number;
-    served: number;
-  }> = [];
-  for (const node of sorted) {
-    const nodeHealth = health.get(node.id);
-    const down = nodeHealth === 'down';
-    const { load, capacity, latencyMs } = paramsOf(node, t, nodeHealth);
-    const generated = node.type === 'client' && !down ? load : 0;
-    const inRps = generated + (inbound.get(node.id) ?? 0);
-    const processed = down ? 0 : Math.min(inRps, capacity);
-    const served = down ? 0 : inRps === 0 ? 1 : processed / inRps;
+  // One pass through the diagram, sending each edge's requests the given average number of times.
+  const run = (attempts: ReadonlyMap<number, number>) => {
+    const inbound = new Map<number, number>();
+    const edgeRps = new Map(links.map(({ edge }) => [edge.id, 0]));
+    const results: Array<{
+      node: SimNode;
+      result: SimNodeResult;
+      calls: ReturnType<typeof callsOf>;
+      missRate: number;
+      served: number;
+    }> = [];
+    for (const node of sorted) {
+      const nodeHealth = health.get(node.id);
+      const down = nodeHealth === 'down';
+      const { load, capacity, latencyMs } = paramsOf(node, t, nodeHealth);
+      const generated = node.type === 'client' && !down ? load : 0;
+      const inRps = generated + (inbound.get(node.id) ?? 0);
+      const processed = down ? 0 : Math.min(inRps, capacity);
+      const served = down ? 0 : inRps === 0 ? 1 : processed / inRps;
 
-    const calls = callsOf(
-      node,
-      flowing.filter((l) => l.from === node),
-      health,
-    );
-    const missRate = CACHING_TYPES.has(node.type) ? 1 - (node.hitPct ?? 0) / 100 : 1;
-    for (const { link, p } of calls) {
-      const rps = processed * missRate * p;
-      edgeRps.set(link.edge.id, rps);
-      inbound.set(link.to.id, (inbound.get(link.to.id) ?? 0) + rps);
+      const calls = callsOf(
+        node,
+        flowing.filter((l) => l.from === node),
+        health,
+      );
+      const missRate = CACHING_TYPES.has(node.type) ? 1 - (node.hitPct ?? 0) / 100 : 1;
+      for (const { link, p } of calls) {
+        const rps = processed * missRate * p * (attempts.get(link.edge.id) ?? 1);
+        edgeRps.set(link.edge.id, rps);
+        inbound.set(link.to.id, (inbound.get(link.to.id) ?? 0) + rps);
+      }
+
+      const utilization = down || inRps === 0 || capacity === Number.POSITIVE_INFINITY ? 0 : inRps / capacity;
+      results.push({
+        node,
+        calls,
+        missRate,
+        served,
+        result: down
+          ? { inRps, utilization: 0, status: 'down', latencyMs: 0 }
+          : {
+              inRps,
+              utilization,
+              status: statusOf(inRps, utilization),
+              latencyMs: latencyMs * queueFactor(utilization),
+            },
+      });
     }
 
-    const utilization = down || inRps === 0 || capacity === Number.POSITIVE_INFINITY ? 0 : inRps / capacity;
-    results.push({
-      node,
-      calls,
-      missRate,
-      served,
-      result: down
-        ? { inRps, utilization: 0, status: 'down', latencyMs: 0 }
-        : {
-            inRps,
-            utilization,
-            status: statusOf(inRps, utilization),
-            latencyMs: latencyMs * queueFactor(utilization),
-          },
-    });
-  }
+    const expected = new Map<number, number>();
+    const success = new Map<number, number>();
+    for (const { node, result, calls, missRate, served } of results.toReversed()) {
+      const downstream = calls.map(({ link, p }) => ({
+        p,
+        ms: (expected.get(link.to.id) ?? 0) * (attempts.get(link.edge.id) ?? 1),
+        // The request is lost only if every attempt fails.
+        ok: 1 - (1 - (success.get(link.to.id) ?? 0)) ** ((link.edge.retries ?? 0) + 1),
+      }));
+      const routing = ROUTING_TYPES.has(node.type);
+      const detached = downstream.length === 0 || ASYNC_TYPES.has(node.type);
+      const downstreamMs = detached
+        ? 0
+        : routing
+          ? downstream.reduce((sum, c) => sum + c.p * c.ms, 0)
+          : expectedSlowest(downstream);
+      const reach = detached
+        ? 1
+        : routing
+          ? downstream.reduce((sum, c) => sum + c.p * c.ok, 0)
+          : downstream.reduce((product, c) => product * (1 - c.p + c.p * c.ok), 1);
+      expected.set(node.id, result.latencyMs + missRate * downstreamMs);
+      success.set(node.id, served * (1 - missRate + missRate * reach));
+    }
 
-  const expected = new Map<number, number>();
-  const success = new Map<number, number>();
-  for (const { node, result, calls, missRate, served } of results.toReversed()) {
-    const downstream = calls.map(({ link, p }) => ({
-      p,
-      ms: expected.get(link.to.id) ?? 0,
-      ok: success.get(link.to.id) ?? 0,
-    }));
-    const routing = ROUTING_TYPES.has(node.type);
-    const detached = downstream.length === 0 || ASYNC_TYPES.has(node.type);
-    const downstreamMs = detached
-      ? 0
-      : routing
-        ? downstream.reduce((sum, c) => sum + c.p * c.ms, 0)
-        : expectedSlowest(downstream);
-    const reach = detached
-      ? 1
-      : routing
-        ? downstream.reduce((sum, c) => sum + c.p * c.ok, 0)
-        : downstream.reduce((product, c) => product * (1 - c.p + c.p * c.ok), 1);
-    expected.set(node.id, result.latencyMs + missRate * downstreamMs);
-    success.set(node.id, served * (1 - missRate + missRate * reach));
+    return { edgeRps, results, expected, success };
+  };
+
+  const retrying = flowing.filter(({ edge }) => (edge.retries ?? 0) > 0);
+  let attempts = new Map<number, number>();
+  let pass = run(attempts);
+  for (let i = 0; i < RETRY_MAX_PASSES; i++) {
+    const next = new Map(
+      retrying.map(({ edge, to }) => [
+        edge.id,
+        expectedAttempts(1 - (pass.success.get(to.id) ?? 0), edge.retries ?? 0),
+      ]),
+    );
+    if ([...next].every(([id, count]) => Math.abs(count - (attempts.get(id) ?? 1)) < RETRY_TOLERANCE)) {
+      break;
+    }
+    attempts = next;
+    pass = run(attempts);
   }
+  const { edgeRps, results, expected, success } = pass;
 
   let loadRps = 0;
   let throughputRps = 0;

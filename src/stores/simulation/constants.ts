@@ -22,6 +22,11 @@ export const MAX_QUEUE_FACTOR = 20;
 export const DEGRADED_CAPACITY_FACTOR = 0.5;
 export const DEGRADED_LATENCY_FACTOR = 2;
 
+export const MAX_RETRIES = 5;
+// Retries add load, which causes more failures and more retries; the simulation repeats until this settles.
+export const RETRY_MAX_PASSES = 500;
+export const RETRY_TOLERANCE = 1e-6;
+
 export const SIM_TICK_MS = 100;
 export const SIM_SPEEDS = [1, 2, 5, 10] as const;
 export const SIM_HISTORY_SIZE = 300;

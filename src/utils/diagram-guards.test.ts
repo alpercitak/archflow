@@ -126,3 +126,12 @@ describe('hasUniqueIds', () => {
     expect(hasUniqueIds([{ id: 1 }, { id: 1 }])).toBe(false);
   });
 });
+
+describe('edge retries', () => {
+  test('accepts a whole number up to the limit', () => {
+    expect(isEdge({ ...edge, retries: 5 })).toBe(true);
+    for (const retries of [-1, 1.5, 6, '2']) {
+      expect(isEdge({ ...edge, retries })).toBe(false);
+    }
+  });
+});

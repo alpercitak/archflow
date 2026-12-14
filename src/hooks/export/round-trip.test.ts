@@ -26,7 +26,12 @@ const nodes: Array<DiagramNode> = [
     fault: { health: 'degraded', startS: 2, durationS: 8 },
   },
 ];
-const edges = DEFAULT_EDGES.map((edge, i) => ({ ...edge, label: i === 0 ? 'HTTPS: 443' : edge.label }));
+const edges = DEFAULT_EDGES.map((edge, i) => ({
+  ...edge,
+  label: i === 0 ? 'HTTPS: 443' : edge.label,
+  sharePct: 40,
+  retries: 2,
+}));
 
 const text = (result: ExportResult): Promise<string> => {
   if (!result) {

@@ -56,6 +56,8 @@ export type DiagramEdge = {
   toPort: Port;
   // Percent of the source's requests sent here; a relative weight on load balancers and gateways. Absent means 100.
   sharePct?: number;
+  // Times the source sends a failed request again. Absent means 0.
+  retries?: number;
 };
 
 export type ConnectingState = {
