@@ -32,7 +32,7 @@ export default function NodeInspector() {
 
   if (!selectedNode) {
     return (
-      <div className={clsx(styles['node-inspector'], styles['node-inspector--empty'])}>
+      <div className={clsx(styles['node-inspector'], !report && styles['node-inspector--empty'])}>
         {report ? (
           <CapacityReport report={report} />
         ) : (
