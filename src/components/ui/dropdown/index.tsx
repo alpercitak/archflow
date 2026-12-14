@@ -22,13 +22,13 @@ export default function Dropdown({ label, items }: DropdownProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
+    const handler = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('pointerdown', handler);
+    return () => document.removeEventListener('pointerdown', handler);
   }, []);
 
   const onTriggerClick = () => setOpen((o) => !o);

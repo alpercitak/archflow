@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { type MouseEvent, memo, useLayoutEffect, useRef } from 'react';
+import { type MouseEvent, memo, type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef } from 'react';
 import NodeIcon from '@/components/app/node-icon';
 import NodeTag from '@/components/app/node-tag';
 import { contextMenuAtom } from '@/stores/context-menu';
@@ -51,7 +51,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
     };
   }, [node.id, setNodeSize, forgetNode, forgetSimNode]);
 
-  const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) {
       return;
     }
@@ -76,7 +76,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
   const style = { left: node.x, top: node.y };
 
   return (
-    <div ref={ref} className={className} style={style} onMouseDown={handleMouseDown} onContextMenu={onContextMenu}>
+    <div ref={ref} className={className} style={style} onPointerDown={handlePointerDown} onContextMenu={onContextMenu}>
       {PORTS.map((port) => (
         <NodePort key={`${node.id}-${port}`} nodeId={node.id} port={port} active={connectingNode} />
       ))}

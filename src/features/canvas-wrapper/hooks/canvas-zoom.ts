@@ -1,34 +1,13 @@
-import { useSetAtom, useStore } from 'jotai';
-import { type RefObject, useCallback, useEffect } from 'react';
-import { panXAtom, panYAtom, zoomAtom } from '@/stores/canvas';
+import { useSetAtom } from 'jotai';
+import { type RefObject, useEffect } from 'react';
+import { panByActionAtom, zoomAtActionAtom } from '@/stores/canvas';
 import { clamp } from '@/utils/clamp';
+import { WHEEL_LINE_PX, WHEEL_ZOOM_MAX_DELTA, WHEEL_ZOOM_SPEED } from '../constants';
 
+// Scrolling pans; a pinch (reported as ctrl + wheel) or ⌘/Ctrl + scroll zooms.
 export const useCanvasZoom = (canvasWrapperRef: RefObject<HTMLDivElement | null>) => {
-  const store = useStore();
-  const setZoom = useSetAtom(zoomAtom);
-  const setPanX = useSetAtom(panXAtom);
-  const setPanY = useSetAtom(panYAtom);
-
-  const handleWheel = useCallback(
-    (e: WheelEvent) => {
-      e.preventDefault();
-      const rect = canvasWrapperRef.current?.getBoundingClientRect();
-      if (!rect) {
-        return;
-      }
-      const zoom = store.get(zoomAtom);
-      const panX = store.get(panXAtom);
-      const panY = store.get(panYAtom);
-      const delta = -e.deltaY * 0.001;
-      const nextZoom = clamp(zoom + delta * zoom, 0.2, 3);
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      setZoom(nextZoom);
-      setPanX(mx - (mx - panX) * (nextZoom / zoom));
-      setPanY(my - (my - panY) * (nextZoom / zoom));
-    },
-    [store, setZoom, setPanX, setPanY, canvasWrapperRef],
-  );
+  const panBy = useSetAtom(panByActionAtom);
+  const zoomAt = useSetAtom(zoomAtActionAtom);
 
   useEffect(() => {
     const wrapper = canvasWrapperRef.current;
@@ -36,12 +15,19 @@ export const useCanvasZoom = (canvasWrapperRef: RefObject<HTMLDivElement | null>
       return;
     }
 
-    wrapper.addEventListener('wheel', handleWheel, { passive: false });
-
-    return () => {
-      wrapper.removeEventListener('wheel', handleWheel);
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : 1;
+      if (!e.ctrlKey && !e.metaKey) {
+        panBy({ x: -e.deltaX * unit, y: -e.deltaY * unit });
+        return;
+      }
+      const rect = wrapper.getBoundingClientRect();
+      const delta = clamp(e.deltaY * unit, -WHEEL_ZOOM_MAX_DELTA, WHEEL_ZOOM_MAX_DELTA);
+      zoomAt({ factor: Math.exp(-delta * WHEEL_ZOOM_SPEED), x: e.clientX - rect.left, y: e.clientY - rect.top });
     };
-  }, [handleWheel, canvasWrapperRef]);
 
-  return { handleWheel };
+    wrapper.addEventListener('wheel', onWheel, { passive: false });
+    return () => wrapper.removeEventListener('wheel', onWheel);
+  }, [canvasWrapperRef, panBy, zoomAt]);
 };

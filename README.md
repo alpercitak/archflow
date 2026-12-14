@@ -10,7 +10,7 @@ Archflow is a lightweight architecture canvas for sketching systems the way team
 
 ## Features
 
-- Drag clients, gateways, load balancers, services, databases, caches, queues, storage and external APIs from the library onto a pannable, zoomable canvas
+- Drag (or click) clients, gateways, load balancers, services, databases, caches, queues, storage and external APIs from the library onto a pannable, zoomable canvas
 - Connect ports to draw flows; right-click or double-click a flow to label or delete it
 - Edit a node's label, sublabel and protocol in the inspector
 - Import and export JSON or YAML, export SVG or Mermaid
@@ -37,6 +37,8 @@ Toggle **Simulate** to push traffic through the diagram:
 Every node type has default capacity and latency; override them per node in the inspector.
 
 ## Shortcuts
+
+Scroll to pan the canvas; pinch or ⌘/Ctrl + scroll to zoom. On touch screens, drag to pan, pinch with two fingers to zoom, and tap a library item to add it.
 
 | Key                | Action                      |
 | ------------------ | --------------------------- |

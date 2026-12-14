@@ -13,14 +13,14 @@ type DragRef = {
   historyKey: string;
 };
 
-export type StartDrag = (e: MouseEvent, node: DiagramNode) => void;
+export type StartDrag = (e: PointerEvent, node: DiagramNode) => void;
 
 export const useNodeDrag = () => {
   const store = useStore();
   const updateNode = useSetAtom(updateNodeActionAtom);
   const dragRef = useRef<DragRef | null>(null);
 
-  const startDrag = useCallback<StartDrag>((e: MouseEvent, node: DiagramNode) => {
+  const startDrag = useCallback<StartDrag>((e: PointerEvent, node: DiagramNode) => {
     dragRef.current = {
       nodeId: node.id,
       startX: e.clientX,
@@ -31,8 +31,8 @@ export const useNodeDrag = () => {
     };
   }, []);
 
-  const onMouseMove = useCallback(
-    (e: MouseEvent) => {
+  const onPointerMove = useCallback(
+    (e: PointerEvent) => {
       const drag = dragRef.current;
       if (!drag) {
         return;
@@ -49,9 +49,9 @@ export const useNodeDrag = () => {
     [store, updateNode],
   );
 
-  const onMouseUp = useCallback(() => {
+  const onPointerUp = useCallback(() => {
     dragRef.current = null;
   }, []);
 
-  return { startDrag, onMouseMove, onMouseUp, dragRef };
+  return { startDrag, onPointerMove, onPointerUp, dragRef };
 };

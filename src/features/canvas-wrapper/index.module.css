@@ -6,6 +6,8 @@
   background-image: radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
   background-size: 28px 28px;
   cursor: default;
+  /* Touch gestures are handled by the canvas, not the browser. */
+  touch-action: none;
 }
 .canvas-wrapper--panning {
   cursor: grab;

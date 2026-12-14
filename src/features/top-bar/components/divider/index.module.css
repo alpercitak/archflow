@@ -4,3 +4,8 @@
   background: var(--border);
   margin: 0 12px;
 }
+@media (max-width: 720px) {
+  .divider {
+    display: none;
+  }
+}

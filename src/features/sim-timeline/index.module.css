@@ -117,3 +117,24 @@
 .sim-timeline__scenario:focus {
   border-color: var(--accent);
 }
+@media (max-width: 720px) {
+  .sim-timeline {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px;
+  }
+  .sim-timeline__controls {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sim-timeline__chart {
+    flex-basis: 100%;
+    height: 56px;
+    padding: 4px 0;
+  }
+  .sim-timeline__events {
+    display: none;
+  }
+}

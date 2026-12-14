@@ -3,3 +3,10 @@
   flex: 1;
   overflow: hidden;
 }
+@media (max-width: 720px) {
+  .workspace {
+    position: relative;
+    flex-direction: column;
+    min-height: 0;
+  }
+}

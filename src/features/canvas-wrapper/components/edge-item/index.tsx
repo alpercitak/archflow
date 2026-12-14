@@ -46,7 +46,18 @@ export default function EdgeItem({ edge }: Props) {
         d={d}
         markerEnd="url(#arrowhead)"
       />
-      <path className={styles['edge-item__hit']} d={d} onContextMenu={openMenu} onDoubleClick={openMenu} />
+      <path
+        className={styles['edge-item__hit']}
+        d={d}
+        onContextMenu={openMenu}
+        onDoubleClick={openMenu}
+        // Touch screens have no right click and do not reliably report double taps.
+        onClick={(event) => {
+          if ((event.nativeEvent as PointerEvent).pointerType === 'touch') {
+            openMenu(event);
+          }
+        }}
+      />
       {labelText ? (
         <text className={styles['edge-item__label']} x={midX} y={midY} textAnchor="middle">
           {labelText}

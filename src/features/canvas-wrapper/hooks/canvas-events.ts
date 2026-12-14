@@ -1,5 +1,5 @@
 import { useSetAtom } from 'jotai';
-import { type DragEvent, type MouseEvent as ReactMouseEvent, type RefObject, useEffect } from 'react';
+import { type DragEvent, type PointerEvent as ReactPointerEvent, type RefObject, useEffect } from 'react';
 import { contextMenuAtom } from '@/stores/context-menu';
 import { cursorWorldAtom } from '@/stores/cursor';
 import { addNodeActionAtom, cancelConnectingActionAtom, selectedNodeIdAtom } from '@/stores/diagram';
@@ -8,11 +8,13 @@ import { isNodeTemplate } from '@/utils/diagram-guards';
 import { DROP_OFFSET } from '../constants';
 import { useCanvasCoords } from './canvas-coords';
 import { useCanvasPan } from './canvas-pan';
+import { useCanvasPinch } from './canvas-pinch';
 import { useNodeDrag } from './node-drag';
 
 export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) => {
-  const { startDrag, onMouseMove: dragMove, onMouseUp: dragUp, dragRef } = useNodeDrag();
-  const { startPan, onMouseMove: panMove, onMouseUp: panUp } = useCanvasPan();
+  const { startDrag, onPointerMove: dragMove, onPointerUp: dragUp, dragRef } = useNodeDrag();
+  const { startPan, onPointerMove: panMove, onPointerUp: panUp } = useCanvasPan();
+  const { addTouch, moveTouch, removeTouch } = useCanvasPinch(wrapperRef);
   const { canvasCoords } = useCanvasCoords(wrapperRef);
 
   const setContextMenu = useSetAtom(contextMenuAtom);
@@ -23,27 +25,42 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
   const showToast = useSetAtom(showToastAtom);
 
   useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (moveTouch(e)) {
+        return;
+      }
       dragMove(e);
       panMove(e);
       setCursorWorld(canvasCoords(e.clientX, e.clientY));
     };
 
-    const onMouseUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
+      removeTouch(e);
       dragUp();
       panUp();
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [panUp, dragMove, setCursorWorld, panMove, dragUp, canvasCoords]);
+  }, [panUp, dragMove, setCursorWorld, panMove, dragUp, canvasCoords, moveTouch, removeTouch]);
 
-  const onMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
+  // Runs before node and port handlers, so a second finger starts a pinch instead of a drag or connection.
+  const onPointerDownCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (addTouch(e)) {
+      e.stopPropagation();
+      dragUp();
+      panUp();
+    }
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     setContextMenu(null);
     if (dragRef.current) {
       return;
@@ -73,5 +90,5 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
     addNode({ item, x: pos.x - DROP_OFFSET.x, y: pos.y - DROP_OFFSET.y });
   };
 
-  return { startDrag, onMouseDown, onDrop };
+  return { startDrag, onPointerDown, onPointerDownCapture, onDrop };
 };

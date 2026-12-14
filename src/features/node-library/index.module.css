@@ -28,3 +28,19 @@
   color: var(--text3);
   padding: 0 14px 8px;
 }
+@media (max-width: 720px) {
+  .node-library {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .node-library__section {
+    display: flex;
+    padding: 0;
+  }
+  .node-library__title {
+    display: none;
+  }
+}

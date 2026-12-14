@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useAtomValue, useSetAtom } from 'jotai';
-import type { MouseEvent } from 'react';
+import type { PointerEvent } from 'react';
 import { finishConnectingActionAtom, pendingConnectionAtom, startConnectingActionAtom } from '@/stores/diagram';
 import type { Port } from '@/types';
 import styles from './index.module.css';
@@ -16,7 +16,7 @@ export default function NodePort({ nodeId, port, active }: Props) {
   const finishConnecting = useSetAtom(finishConnectingActionAtom);
   const pendingConnection = useAtomValue(pendingConnectionAtom);
 
-  const onMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.stopPropagation();
 
     if (pendingConnection) {
@@ -28,5 +28,5 @@ export default function NodePort({ nodeId, port, active }: Props) {
 
   const className = clsx(styles['node-port'], styles[`node-port__${port}`], active && styles['node-port--active']);
 
-  return <div className={className} onMouseDown={onMouseDown} />;
+  return <div className={className} onPointerDown={onPointerDown} />;
 }

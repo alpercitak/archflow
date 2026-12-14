@@ -22,3 +22,11 @@
 .status-bar__right {
   margin-left: auto;
 }
+@media (max-width: 720px) {
+  .status-bar {
+    gap: 10px;
+    padding: 0 8px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}

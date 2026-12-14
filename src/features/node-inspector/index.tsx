@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
 import { Circle, Diamond } from 'lucide-react';
 import { useMemo } from 'react';
@@ -29,7 +30,7 @@ export default function NodeInspector() {
 
   if (!selectedNode) {
     return (
-      <div className={styles['node-inspector']}>
+      <div className={clsx(styles['node-inspector'], styles['node-inspector--empty'])}>
         <div className={styles['node-inspector__empty']}>
           <Diamond />
           <div className={styles['node-inspector__empty-title']}>Select a node to inspect its properties</div>

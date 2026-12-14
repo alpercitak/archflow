@@ -1,7 +1,7 @@
 import clsx from 'clsx';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { panXAtom, panYAtom, zoomAtom } from '@/stores/canvas';
+import { canvasSizeAtom, panXAtom, panYAtom, zoomAtom } from '@/stores/canvas';
 import { nodesAtom } from '@/stores/diagram';
 import EdgeConnector from './components/edge-connector';
 import EdgeLayer from './components/edge-layer';
@@ -16,7 +16,7 @@ export default function CanvasWrapper() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useKeyboardShortcuts();
-  const { startDrag, onMouseDown, onDrop } = useCanvasEvents(wrapperRef);
+  const { startDrag, onPointerDown, onPointerDownCapture, onDrop } = useCanvasEvents(wrapperRef);
   useCanvasZoom(wrapperRef);
 
   const zoom = useAtomValue(zoomAtom);
@@ -32,11 +32,25 @@ export default function CanvasWrapper() {
     setMounted(true);
   }, []);
 
+  const setCanvasSize = useSetAtom(canvasSizeAtom);
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) {
+      return;
+    }
+    const observer = new ResizeObserver(() =>
+      setCanvasSize({ width: wrapper.clientWidth, height: wrapper.clientHeight }),
+    );
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, [setCanvasSize]);
+
   return (
     <div
       ref={wrapperRef}
       className={clsx(styles['canvas-wrapper'], styles['canvas-wrapper--panning'])}
-      onMouseDown={onMouseDown}
+      onPointerDown={onPointerDown}
+      onPointerDownCapture={onPointerDownCapture}
       onDragOver={(event) => event.preventDefault()}
       onDrop={onDrop}
     >

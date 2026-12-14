@@ -49,3 +49,7 @@ export const NODE_GROUPS: ReadonlyArray<DiagramNodeGroup> = [
   },
   { title: 'External', items: [{ type: 'ext', label: '3rd Party API', meta: 'External service' }] },
 ];
+
+// Where a tapped or clicked library item lands, as a share of the canvas height.
+export const TAP_ADD_HEIGHT_RATIO = 0.2;
+export const TAP_ADD_CASCADE = { steps: 5, px: 20 } as const;

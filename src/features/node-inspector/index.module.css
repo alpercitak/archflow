@@ -85,3 +85,20 @@
   text-align: center;
   line-height: 1.5;
 }
+
+@media (max-width: 720px) {
+  .node-inspector {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-width: 0;
+    max-height: 40%;
+    border-left: none;
+    border-top: 1px solid var(--border2);
+    z-index: 20;
+  }
+  .node-inspector--empty {
+    display: none;
+  }
+}
