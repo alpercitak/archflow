@@ -1,16 +1,5 @@
 export type NodeType =
-  | 'client'
-  | 'gateway'
-  | 'service'
-  | 'db'
-  | 'cache'
-  | 'storage'
-  | 'queue'
-  | 'cdn'
-  | 'lb'
-  | 'ext'
-  | 'note'
-  | 'group';
+  'client' | 'gateway' | 'service' | 'db' | 'cache' | 'storage' | 'queue' | 'cdn' | 'lb' | 'ext' | 'note' | 'group';
 
 // Types that carry traffic; notes and groups only annotate the diagram.
 export type BlockType = Exclude<NodeType, 'note' | 'group'>;
