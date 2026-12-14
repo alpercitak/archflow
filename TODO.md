@@ -1,9 +1,5 @@
 # TODO
 
-## Housekeeping
-
-- [ ] Minor and patch package updates.
-
 ## Check by hand
 
 - [ ] **Share** copies the link to the clipboard in a normal browser.
