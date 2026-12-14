@@ -67,7 +67,10 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
     }
     cancelConnecting();
     setSelectedNodeId(null);
-    startPan(e);
+    // The right button is for the context menu.
+    if (e.button !== 2) {
+      startPan(e);
+    }
     e.preventDefault();
   };
 

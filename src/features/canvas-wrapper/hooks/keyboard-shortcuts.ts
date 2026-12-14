@@ -43,7 +43,7 @@ export const useKeyboardShortcuts = () => {
         setSelectedNodeId(null);
         setContextMenu(null);
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && selectedNodeId) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && !editing && selectedNodeId) {
         e.preventDefault();
         duplicateNode(selectedNodeId);
       }
