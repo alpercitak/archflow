@@ -1,4 +1,5 @@
 import type { DiagramEdge, DiagramNode, NodeHealth } from '@/types';
+import { isBlock } from '@/utils/is-block';
 import { capacityOf, simulate } from '@/utils/simulate';
 
 export interface NodeDemand {
@@ -37,7 +38,7 @@ export const analyzeCapacity = (
   health: ReadonlyMap<number, NodeHealth> = new Map(),
 ): CapacityReport => {
   const unlimited = nodes.map((node) =>
-    node.type === 'client' || node.type === 'note' ? node : { ...node, capacity: UNLIMITED },
+    node.type === 'client' || !isBlock(node) ? node : { ...node, capacity: UNLIMITED },
   );
   const demand = simulate(unlimited, edges, t, health);
   const loadRps = demand.throughputRps + demand.droppedRps;
@@ -46,7 +47,7 @@ export const analyzeCapacity = (
   const downNodeIds: Array<number> = [];
   for (const node of nodes) {
     const demandRps = demand.nodes.get(node.id)?.inRps ?? 0;
-    if (node.type === 'client' || node.type === 'note' || demandRps === 0) {
+    if (node.type === 'client' || !isBlock(node) || demandRps === 0) {
       continue;
     }
     const nodeHealth = health.get(node.id);

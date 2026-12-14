@@ -1,3 +1,4 @@
+import AddGroup from './components/add-group';
 import AddNote from './components/add-note';
 import ClearAll from './components/clear-all';
 import Divider from './components/divider';
@@ -19,6 +20,7 @@ export default function TopBar() {
       </div>
       <Divider />
       <AddNote />
+      <AddGroup />
       <ClearAll />
       <LoadExample />
       <Divider />

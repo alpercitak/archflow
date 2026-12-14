@@ -2,6 +2,7 @@ import { AUTOSCALE_BOOT_S, AUTOSCALE_IN_AFTER_S, AUTOSCALE_TARGET_UTILIZATION } 
 import type { AutoscaleState, DiagramNode, NodeHealth, SimResult } from '@/types';
 import { addedInstances } from '@/utils/added-instances';
 import { isAutoscaled } from '@/utils/autoscaling';
+import { isBlock } from '@/utils/is-block';
 import { capacityOf } from '@/utils/simulate';
 
 // Absorbs floating point error, so an exact fit doesn't ask for one more instance.
@@ -22,7 +23,7 @@ export const stepAutoscale = (
 ): Map<number, AutoscaleState> => {
   const next = new Map<number, AutoscaleState>();
   for (const node of nodes) {
-    if (node.type === 'note' || !isAutoscaled(node)) {
+    if (!isBlock(node) || !isAutoscaled(node)) {
       continue;
     }
     const state = states.get(node.id) ?? { added: 0, readyAtS: [], surplusS: 0 };

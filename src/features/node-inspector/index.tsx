@@ -12,6 +12,7 @@ import {
   simulationResultAtom,
 } from '@/stores/simulation';
 import { CACHING_TYPES, SIM_DEFAULTS } from '@/stores/simulation/constants';
+import { isBlockType } from '@/utils/is-block';
 import { runningInstances } from '@/utils/running-instances';
 import CapacityReport from './components/capacity-report';
 import FaultFields from './components/fault-fields';
@@ -86,15 +87,19 @@ export default function NodeInspector() {
       <div className={styles['node-inspector__section']}>
         <div className={styles['node-inspector__section-title']}>Properties</div>
         <InputField node={selectedNode} label="Label" field="label" />
-        <InputField node={selectedNode} label="Sublabel" field="meta" />
-        <InputField node={selectedNode} label="Protocol" field="tag" />
+        {selectedNode.type !== 'group' ? (
+          <>
+            <InputField node={selectedNode} label="Sublabel" field="meta" />
+            <InputField node={selectedNode} label="Protocol" field="tag" />
+          </>
+        ) : null}
         {selectedNode.type === 'client' ? (
           <>
             <NumberField node={selectedNode} label="Load rps" field="load" placeholder={SIM_DEFAULTS.client.load} />
             <ProfileFields node={selectedNode} />
           </>
         ) : null}
-        {selectedNode.type !== 'client' && selectedNode.type !== 'note' ? (
+        {selectedNode.type !== 'client' && isBlockType(selectedNode.type) ? (
           <>
             <NumberField
               node={selectedNode}
@@ -121,56 +126,58 @@ export default function NodeInspector() {
             />
           </>
         ) : null}
-        {selectedNode.type !== 'note' ? <FaultFields node={selectedNode} /> : null}
+        {isBlockType(selectedNode.type) ? <FaultFields node={selectedNode} /> : null}
       </div>
-      <div className={styles['node-inspector__section']}>
-        <div className={styles['node-inspector__section-title']}>Status</div>
-        {sim ? (
-          <>
-            <div className={styles['node-inspector__property']}>
-              <span className={styles['node-inspector__property-label']}>state</span>
-              <span className={styles['node-inspector__property-value']}>
-                <Circle fill="currentColor" size={6} />
-                {sim.status}
-              </span>
-            </div>
-            <div className={styles['node-inspector__property']}>
-              <span className={styles['node-inspector__property-label']}>load</span>
-              <span className={styles['node-inspector__property-value']}>{`${Math.round(sim.inRps)} rps`}</span>
-            </div>
-            {selectedNode.type !== 'client' ? (
+      {selectedNode.type !== 'group' ? (
+        <div className={styles['node-inspector__section']}>
+          <div className={styles['node-inspector__section-title']}>Status</div>
+          {sim ? (
+            <>
               <div className={styles['node-inspector__property']}>
-                <span className={styles['node-inspector__property-label']}>utilization</span>
+                <span className={styles['node-inspector__property-label']}>state</span>
                 <span className={styles['node-inspector__property-value']}>
-                  {`${Math.round(sim.utilization * 100)}%`}
+                  <Circle fill="currentColor" size={6} />
+                  {sim.status}
                 </span>
               </div>
-            ) : null}
+              <div className={styles['node-inspector__property']}>
+                <span className={styles['node-inspector__property-label']}>load</span>
+                <span className={styles['node-inspector__property-value']}>{`${Math.round(sim.inRps)} rps`}</span>
+              </div>
+              {selectedNode.type !== 'client' ? (
+                <div className={styles['node-inspector__property']}>
+                  <span className={styles['node-inspector__property-label']}>utilization</span>
+                  <span className={styles['node-inspector__property-value']}>
+                    {`${Math.round(sim.utilization * 100)}%`}
+                  </span>
+                </div>
+              ) : null}
+              <div className={styles['node-inspector__property']}>
+                <span className={styles['node-inspector__property-label']}>latency</span>
+                <span className={styles['node-inspector__property-value']}>{`${Math.round(sim.latencyMs)} ms`}</span>
+              </div>
+            </>
+          ) : null}
+          {nodeHealth ? (
             <div className={styles['node-inspector__property']}>
-              <span className={styles['node-inspector__property-label']}>latency</span>
-              <span className={styles['node-inspector__property-value']}>{`${Math.round(sim.latencyMs)} ms`}</span>
+              <span className={styles['node-inspector__property-label']}>health</span>
+              <span className={styles['node-inspector__property-value']}>{nodeHealth}</span>
             </div>
-          </>
-        ) : null}
-        {nodeHealth ? (
+          ) : null}
+          {failed || added ? (
+            <div className={styles['node-inspector__property']}>
+              <span className={styles['node-inspector__property-label']}>instances up</span>
+              <span className={styles['node-inspector__property-value']}>
+                {`${runningInstances({ ...selectedNode, replicas: instances }, failed)} of ${instances}`}
+              </span>
+            </div>
+          ) : null}
           <div className={styles['node-inspector__property']}>
-            <span className={styles['node-inspector__property-label']}>health</span>
-            <span className={styles['node-inspector__property-value']}>{nodeHealth}</span>
+            <span className={styles['node-inspector__property-label']}>connections</span>
+            <span className={styles['node-inspector__property-value']}>{selectedNodeConnections}</span>
           </div>
-        ) : null}
-        {failed || added ? (
-          <div className={styles['node-inspector__property']}>
-            <span className={styles['node-inspector__property-label']}>instances up</span>
-            <span className={styles['node-inspector__property-value']}>
-              {`${runningInstances({ ...selectedNode, replicas: instances }, failed)} of ${instances}`}
-            </span>
-          </div>
-        ) : null}
-        <div className={styles['node-inspector__property']}>
-          <span className={styles['node-inspector__property-label']}>connections</span>
-          <span className={styles['node-inspector__property-value']}>{selectedNodeConnections}</span>
         </div>
-      </div>
+      ) : null}
       <div className={styles['node-inspector__section']}>
         <div className={styles['node-inspector__section-title']}>Actions</div>
         <NodeActions nodeId={selectedNode.id} />

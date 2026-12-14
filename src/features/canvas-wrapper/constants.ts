@@ -5,6 +5,8 @@ export const WHEEL_ZOOM_SPEED = 0.008;
 // Caps one mouse wheel notch, which reports far larger deltas than a trackpad pinch.
 export const WHEEL_ZOOM_MAX_DELTA = 15;
 // Spacing of the background dots, which dragged and dropped nodes snap to.
-export const GRID_SIZE = 28;
+export { GRID_SIZE } from '@/stores/diagram/constants';
+// Smallest size a group box can be resized to.
+export const GROUP_MIN_SIZE = { width: 112, height: 84 };
 // Pointer travel before a press on a node moves it, so a shaky click does not snap it elsewhere.
 export const DRAG_THRESHOLD_PX = 3;

@@ -13,10 +13,10 @@ import {
   WARN_UTILIZATION,
 } from '@/stores/simulation/constants';
 import type {
+  BlockType,
   DiagramEdge,
   DiagramNode,
   NodeHealth,
-  NodeType,
   RequestClass,
   SimNodeResult,
   SimResult,
@@ -26,15 +26,14 @@ import { callTarget } from '@/utils/call-target';
 import { expectedSlowest } from '@/utils/expected-slowest';
 import { findBackEdges } from '@/utils/find-back-edges';
 import { goodput } from '@/utils/goodput';
+import { isBlock } from '@/utils/is-block';
 import { loadAt } from '@/utils/load-at';
 import { mergeClasses } from '@/utils/merge-classes';
 
-type SimNode = DiagramNode & { type: Exclude<NodeType, 'note'> };
+type SimNode = DiagramNode & { type: BlockType };
 type Link = { edge: DiagramEdge; from: SimNode; to: SimNode };
 
 const IDLE: SimNodeResult = { inRps: 0, utilization: 0, status: 'idle', latencyMs: 0 };
-
-const isSimNode = (node: DiagramNode): node is SimNode => node.type !== 'note';
 
 /** Requests per second the node can take, across its instances. */
 export const capacityOf = (node: SimNode, health: NodeHealth | undefined): number => {
@@ -109,7 +108,7 @@ export const simulate = (
   // Share of requests let through, for connections whose circuit breaker isn't closed.
   breakers: ReadonlyMap<number, number> = new Map(),
 ): SimResult => {
-  const active = nodes.filter(isSimNode);
+  const active = nodes.filter(isBlock);
   const byId = new Map(active.map((n) => [n.id, n] as const));
   const links: Array<Link> = edges.flatMap((edge) => {
     const from = byId.get(edge.from);

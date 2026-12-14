@@ -5,6 +5,7 @@ import { canvasSizeAtom, panXAtom, panYAtom, zoomAtom } from '@/stores/canvas';
 import { nodesAtom } from '@/stores/diagram';
 import EdgeConnector from './components/edge-connector';
 import EdgeLayer from './components/edge-layer';
+import GroupItem from './components/group-item';
 import NodeItem from './components/node-item';
 import SelectionBox from './components/selection-box';
 import { GRID_SIZE } from './constants';
@@ -18,7 +19,7 @@ export default function CanvasWrapper() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useKeyboardShortcuts();
-  const { startDrag, onPointerDown, onPointerDownCapture, onDrop } = useCanvasEvents(wrapperRef);
+  const { startDrag, startResize, onPointerDown, onPointerDownCapture, onDrop } = useCanvasEvents(wrapperRef);
   useCanvasZoom(wrapperRef);
 
   const zoom = useAtomValue(zoomAtom);
@@ -64,11 +65,17 @@ export default function CanvasWrapper() {
       onDrop={onDrop}
     >
       <div className={styles['canvas-wrapper__canvas']} style={canvasStyle}>
+        {/* Groups come first so that connections and nodes draw over them. */}
+        {nodes.map((node) =>
+          node.type === 'group' ? (
+            <GroupItem key={node.id} node={node} startDrag={startDrag} startResize={startResize} />
+          ) : null,
+        )}
         <EdgeConnector />
         {mounted && <EdgeLayer />}
-        {nodes.map((node) => (
-          <NodeItem key={node.id} node={node} startDrag={startDrag} />
-        ))}
+        {nodes.map((node) =>
+          node.type === 'group' ? null : <NodeItem key={node.id} node={node} startDrag={startDrag} />,
+        )}
         <SelectionBox />
       </div>
     </div>

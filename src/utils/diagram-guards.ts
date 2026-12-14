@@ -63,7 +63,9 @@ export const isNode = (value: unknown): value is DiagramNode =>
   isOptionalPercent(value.hitPct) &&
   isOptionalAmount(value.latencyMs) &&
   isOptionalProfile(value.profile) &&
-  isOptionalFault(value.fault);
+  isOptionalFault(value.fault) &&
+  isOptionalAmount(value.width) &&
+  isOptionalAmount(value.height);
 
 export const isEdge = (value: unknown): value is DiagramEdge =>
   isObject(value) &&

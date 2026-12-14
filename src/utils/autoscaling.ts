@@ -1,4 +1,5 @@
 import type { DiagramNode } from '@/types';
+import { isBlockType } from '@/utils/is-block';
 
 export const isAutoscaled = ({ type, replicas = 1, maxReplicas = 1 }: DiagramNode): boolean =>
-  type !== 'client' && type !== 'note' && maxReplicas > replicas;
+  type !== 'client' && isBlockType(type) && maxReplicas > replicas;

@@ -4,10 +4,20 @@ import { contextMenuAtom } from '@/stores/context-menu';
 import { showToastAtom } from '@/stores/toast';
 import type { ConnectingState, DiagramEdge, DiagramNode, Port, Position } from '@/types';
 import { hasUniqueIds, isEdge, isNode } from '@/utils/diagram-guards';
+import { groupBounds } from '@/utils/group-bounds';
 import { getRandomNodePosition } from '@/utils/node-position';
 import { getNodeTag } from '@/utils/node-tag';
 import { nodesInBox } from '@/utils/nodes-in-box';
-import { DEFAULT_EDGES, DEFAULT_NODES, HISTORY_LIMIT, PERSIST_DELAY_MS } from './constants';
+import { snapToGrid } from '@/utils/snap-to-grid';
+import {
+  DEFAULT_EDGES,
+  DEFAULT_NODES,
+  GRID_SIZE,
+  GROUP_DEFAULT_SIZE,
+  GROUP_PADDING,
+  HISTORY_LIMIT,
+  PERSIST_DELAY_MS,
+} from './constants';
 import type { AddNodeArgs, DiagramSnapshot, NodeSize, UpdateNodeArgs } from './index.types';
 
 const getNextId = (items: Array<DiagramNode | DiagramEdge>): number => {
@@ -139,7 +149,7 @@ export const selectAllNodesActionAtom = atom(null, (get, set) => {
   set(selectedNodeIdsAtom, new Set(get(nodesAtom).map((node) => node.id)));
 });
 
-export const addNodeActionAtom = atom(null, (get, set, { item, x, y }: AddNodeArgs) => {
+export const addNodeActionAtom = atom(null, (get, set, { item, x, y, width, height }: AddNodeArgs) => {
   const newNode: DiagramNode = {
     id: getNextId(get(nodesAtom)),
     type: item.type,
@@ -148,11 +158,27 @@ export const addNodeActionAtom = atom(null, (get, set, { item, x, y }: AddNodeAr
     tag: item.tag ?? getNodeTag(item.type),
     x: x ?? getRandomNodePosition(),
     y: y ?? getRandomNodePosition(),
+    width,
+    height,
   };
   set(checkpointActionAtom);
   set(nodesAtom, (prev) => [...prev, newNode]);
   set(selectedNodeIdAtom, newNode.id);
   return newNode;
+});
+
+// Wraps the selected nodes in a group box, or places an empty one when nothing is selected.
+export const addGroupActionAtom = atom(null, (get, set) => {
+  const selected = get(selectedNodesAtom);
+  const box =
+    selected.length > 0
+      ? groupBounds(selected, get(nodeSizesAtom), GROUP_PADDING, GRID_SIZE)
+      : {
+          x: snapToGrid(getRandomNodePosition(), GRID_SIZE),
+          y: snapToGrid(getRandomNodePosition(), GRID_SIZE),
+          ...GROUP_DEFAULT_SIZE,
+        };
+  set(addNodeActionAtom, { item: { type: 'group', label: 'Group', meta: '' }, ...box });
 });
 
 export const updateNodeActionAtom = atom(null, (_, set, { nodeId, updater, historyKey }: UpdateNodeArgs) => {

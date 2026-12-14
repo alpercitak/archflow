@@ -52,5 +52,10 @@ export const DEFAULT_NODES: Array<DiagramNode> = [
 
 // Used before a node has been measured on the canvas.
 export const FALLBACK_NODE_SIZE = { width: 140, height: 80 } as const;
+// Spacing of the canvas grid that nodes and groups snap to.
+export const GRID_SIZE = 28;
+export const GROUP_DEFAULT_SIZE = { width: 280, height: 196 };
+// Space left around the nodes a new group wraps.
+export const GROUP_PADDING = 28;
 export const HISTORY_LIMIT = 100;
 export const PERSIST_DELAY_MS = 300;

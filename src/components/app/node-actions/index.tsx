@@ -17,6 +17,7 @@ import {
   simHealthAtom,
   simulationEnabledAtom,
 } from '@/stores/simulation';
+import { isBlockType } from '@/utils/is-block';
 import { runningInstances } from '@/utils/running-instances';
 import styles from './index.module.css';
 
@@ -36,6 +37,9 @@ export default function NodeActions({ nodeId }: Props) {
   const failedInstances = useAtomValue(simFailedInstancesAtom).get(nodeId) ?? 0;
   const failInstance = useSetAtom(failInstanceActionAtom);
   const added = useAtomValue(addedInstancesAtom).get(nodeId) ?? 0;
+
+  const isGroup = node?.type === 'group';
+  const noun = isGroup ? 'group' : 'node';
 
   // On a node that is part of a larger selection, the actions apply to all of it.
   if (selected.length > 1 && selected.some((n) => n.id === nodeId)) {
@@ -58,13 +62,15 @@ export default function NodeActions({ nodeId }: Props) {
     <div>
       <Button onClick={() => duplicateNodes([nodeId])}>
         <Icon icon={Copy} />
-        Duplicate node
+        {`Duplicate ${noun}`}
       </Button>
-      <Button onClick={() => startConnecting({ nodeId: nodeId, port: 'right' })}>
-        <Icon icon={ArrowRightFromLine} />
-        Start connection
-      </Button>
-      {simulating && node && node.type !== 'note' ? (
+      {isGroup ? null : (
+        <Button onClick={() => startConnecting({ nodeId: nodeId, port: 'right' })}>
+          <Icon icon={ArrowRightFromLine} />
+          Start connection
+        </Button>
+      )}
+      {simulating && node && isBlockType(node.type) ? (
         <>
           <div className={styles['node-actions__divider']} />
           {health !== 'down' &&
@@ -98,7 +104,7 @@ export default function NodeActions({ nodeId }: Props) {
       <div className={styles['node-actions__divider']} />
       <Button onClick={() => deleteNodes([nodeId])}>
         <Icon icon={X} />
-        Delete node
+        {`Delete ${noun}`}
       </Button>
     </div>
   );

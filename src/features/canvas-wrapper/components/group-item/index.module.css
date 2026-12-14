@@ -1,0 +1,44 @@
+.group-item {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--border2);
+  border-radius: 12px;
+  background: rgba(79, 142, 247, 0.04);
+  pointer-events: none;
+}
+.group-item--selected {
+  border-style: solid;
+  border-color: var(--accent);
+}
+.group-item__title {
+  overflow: hidden;
+  padding: 6px 12px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+.group-item__resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.group-item__resize::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--text3);
+  border-bottom: 2px solid var(--text3);
+}

@@ -5,7 +5,7 @@ export interface NodeSize {
   height: number;
 }
 
-export interface AddNodeArgs extends Partial<Position> {
+export interface AddNodeArgs extends Partial<Position>, Partial<NodeSize> {
   item: Omit<DiagramNode, 'id' | 'x' | 'y' | 'tag'> & { tag?: string };
 }
 

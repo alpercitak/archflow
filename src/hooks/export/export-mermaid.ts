@@ -1,9 +1,10 @@
 import type { DiagramEdge, DiagramNode } from '@/types';
+import { isBlock } from '@/utils/is-block';
 import { toMermaid } from '@/utils/to-mermaid';
 import type { ExportResult } from './types';
 
 export const exportMermaid = (nodes: Array<DiagramNode>, edges: Array<DiagramEdge>): ExportResult => {
-  if (nodes.every((node) => node.type === 'note')) {
+  if (!nodes.some(isBlock)) {
     return null;
   }
 

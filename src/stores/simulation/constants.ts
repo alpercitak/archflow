@@ -1,6 +1,6 @@
-import type { NodeType } from '@/types';
+import type { BlockType, NodeType } from '@/types';
 
-export const SIM_DEFAULTS: Record<Exclude<NodeType, 'note'>, { load: number; capacity: number; latencyMs: number }> = {
+export const SIM_DEFAULTS: Record<BlockType, { load: number; capacity: number; latencyMs: number }> = {
   client: { load: 100, capacity: Number.POSITIVE_INFINITY, latencyMs: 0 },
   gateway: { load: 0, capacity: 2000, latencyMs: 5 },
   lb: { load: 0, capacity: 5000, latencyMs: 1 },

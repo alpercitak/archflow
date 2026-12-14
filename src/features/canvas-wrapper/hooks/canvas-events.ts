@@ -14,7 +14,7 @@ import { useCanvasPinch } from './canvas-pinch';
 import { useNodeDrag } from './node-drag';
 
 export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) => {
-  const { startDrag, onPointerMove: dragMove, onPointerUp: dragUp, dragRef } = useNodeDrag();
+  const { startDrag, startResize, onPointerMove: dragMove, onPointerUp: dragUp, dragRef } = useNodeDrag();
   const { startPan, onPointerMove: panMove, onPointerUp: panUp } = useCanvasPan();
   const { addTouch, moveTouch, removeTouch } = useCanvasPinch(wrapperRef);
   const { canvasCoords } = useCanvasCoords(wrapperRef);
@@ -104,5 +104,5 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
     addNode({ item, x: snap(pos.x - DROP_OFFSET.x), y: snap(pos.y - DROP_OFFSET.y) });
   };
 
-  return { startDrag, onPointerDown, onPointerDownCapture, onDrop };
+  return { startDrag, startResize, onPointerDown, onPointerDownCapture, onDrop };
 };

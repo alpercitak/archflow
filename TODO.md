@@ -2,7 +2,7 @@
 
 ## Editing
 
-- [ ] Group boxes.
+- [x] Group boxes.
 
 ## Accessibility
 

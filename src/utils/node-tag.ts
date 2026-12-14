@@ -7,6 +7,7 @@ const TAG_MAP = {
   db: 'SQL',
   ext: 'HTTP',
   gateway: 'REST',
+  group: 'Group',
   lb: 'L7',
   note: 'Note',
   queue: 'Pub/Sub',

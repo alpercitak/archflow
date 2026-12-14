@@ -16,6 +16,7 @@ const COLORS = {
   border2: '#363a4a',
   surface2: '#1e2028',
   text: '#e8eaf0',
+  text2: '#8b92a5',
   text3: '#555e73',
 } as const;
 
@@ -28,6 +29,7 @@ const NODE_COLORS: Record<NodeType, string> = {
   gateway: '#8b5cf6',
   lb: '#a78bfa',
   note: '#2d94b4',
+  group: '#4f8ef7',
   queue: '#f87171',
   service: '#34d399',
   storage: '#fb923c',
@@ -100,7 +102,21 @@ export const exportSvg = (
     )
     .join('');
 
+  const groupsMarkup = nodes
+    .filter((node) => node.type === 'group')
+    .map((node) => {
+      const { width, height } = sizes.get(node.id) ?? FALLBACK_NODE_SIZE;
+      return `
+        <g transform="translate(${node.x}, ${node.y})">
+          <rect width="${width}" height="${height}" rx="12" fill="${NODE_COLORS.group}" fill-opacity="0.04" stroke="${COLORS.border2}" stroke-dasharray="5 4" />
+          <text x="12" y="20" fill="${COLORS.text2}" font-family="'DM Sans', sans-serif" font-size="12" font-weight="500">${escapeXml(node.label)}</text>
+        </g>
+      `;
+    })
+    .join('');
+
   const nodesMarkup = nodes
+    .filter((node) => node.type !== 'group')
     .map((node) => {
       const { width, height } = sizes.get(node.id) ?? FALLBACK_NODE_SIZE;
       const nodeColor = NODE_COLORS[node.type];
@@ -131,6 +147,7 @@ export const exportSvg = (
     </marker>
   </defs>
   <rect x="${exportX}" y="${exportY}" width="${exportWidth}" height="${exportHeight}" fill="${COLORS.bg}" />
+  ${groupsMarkup}
   ${edgesMarkup}
   ${nodesMarkup}
 </svg>`;

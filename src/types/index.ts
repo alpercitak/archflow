@@ -9,7 +9,11 @@ export type NodeType =
   | 'cdn'
   | 'lb'
   | 'ext'
-  | 'note';
+  | 'note'
+  | 'group';
+
+// Types that carry traffic; notes and groups only annotate the diagram.
+export type BlockType = Exclude<NodeType, 'note' | 'group'>;
 
 export type Port = 'top' | 'right' | 'bottom' | 'left';
 
@@ -45,6 +49,9 @@ export interface DiagramNode extends Position {
   latencyMs?: number;
   profile?: LoadProfile;
   fault?: NodeFault;
+  // Size of a group box; other nodes size themselves to their content.
+  width?: number;
+  height?: number;
 }
 
 export type NodeTemplate = Pick<DiagramNode, 'type' | 'label' | 'meta'>;
