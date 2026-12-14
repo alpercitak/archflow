@@ -44,3 +44,10 @@ describe('export → import round trip', () => {
     expect(parseDiagram(importYaml(await text(exportYaml(nodes, edges))))).toEqual({ nodes, edges });
   });
 });
+
+describe('import checks', () => {
+  test('rejects a connection to a missing node', () => {
+    const dangling = { ...DEFAULT_EDGES[0], id: 99, to: 999 };
+    expect(parseDiagram({ nodes: DEFAULT_NODES, edges: [...DEFAULT_EDGES, dangling] })).toBeNull();
+  });
+});

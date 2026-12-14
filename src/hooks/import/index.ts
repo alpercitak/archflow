@@ -16,6 +16,11 @@ export const parseDiagram = (data: unknown): { nodes: Array<DiagramNode>; edges:
   if (!nodes.every(isNode) || !edges.every(isEdge) || !hasUniqueIds(nodes) || !hasUniqueIds(edges)) {
     return null;
   }
+  // A connection to a missing node would attach itself to the next node given that id.
+  const nodeIds = new Set(nodes.map((node) => node.id));
+  if (!edges.every((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to))) {
+    return null;
+  }
   return { nodes, edges };
 };
 
@@ -44,6 +49,6 @@ export const useImport = () => {
 
   return {
     importJson: () => handleImport(importJson, '.json'),
-    importYaml: () => handleImport(importYaml, '.yaml'),
+    importYaml: () => handleImport(importYaml, '.yaml,.yml'),
   };
 };
