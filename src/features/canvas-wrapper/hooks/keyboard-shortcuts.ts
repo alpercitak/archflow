@@ -30,9 +30,12 @@ export const useKeyboardShortcuts = () => {
         target?.tagName === 'TEXTAREA' ||
         target?.getAttribute('contenteditable') === 'true';
 
+      // A dropdown takes no text, so only deletion is blocked there; undo still works.
+      const inField = editing || target?.tagName === 'SELECT';
+
       const selectedNodeId = store.get(selectedNodeIdAtom);
 
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !editing && selectedNodeId) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !inField && selectedNodeId) {
         deleteNode(selectedNodeId);
       }
       if (e.key === 'Escape') {
