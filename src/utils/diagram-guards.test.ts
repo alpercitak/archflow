@@ -56,6 +56,20 @@ describe('isNode', () => {
     expect(isNode({ ...node, profile: { kind: 'spike', peak: '300', startS: 5, durationS: 30 } })).toBe(false);
   });
 
+  test('rejects negative amounts and times', () => {
+    const profile = { kind: 'ramp', peak: 300, startS: 5, durationS: 30 };
+    const fault = { health: 'down', startS: 10, durationS: 20 };
+    for (const field of ['load', 'capacity', 'latencyMs']) {
+      expect(isNode({ ...node, [field]: -1 })).toBe(false);
+    }
+    for (const field of ['peak', 'startS', 'durationS']) {
+      expect(isNode({ ...node, profile: { ...profile, [field]: -1 } })).toBe(false);
+    }
+    for (const field of ['startS', 'durationS']) {
+      expect(isNode({ ...node, fault: { ...fault, [field]: -1 } })).toBe(false);
+    }
+  });
+
   test('accepts a valid scripted fault', () => {
     expect(isNode({ ...node, fault: { health: 'down', startS: 10, durationS: 20 } })).toBe(true);
   });

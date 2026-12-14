@@ -6,7 +6,9 @@ const PORTS: ReadonlyArray<Port> = ['top', 'right', 'bottom', 'left'];
 export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const isOptionalNumber = (value: unknown): boolean => value === undefined || Number.isFinite(value);
+const isAmount = (value: unknown): boolean => Number.isFinite(value) && Number(value) >= 0;
+
+const isOptionalAmount = (value: unknown): boolean => value === undefined || isAmount(value);
 
 const isOptionalPercent = (value: unknown): boolean =>
   value === undefined || (Number.isFinite(value) && Number(value) >= 0 && Number(value) <= 100);
@@ -20,9 +22,9 @@ const isOptionalProfile = (value: unknown): boolean =>
   value === undefined ||
   (isObject(value) &&
     LOAD_PROFILE_KINDS.includes(value.kind as LoadProfileKind) &&
-    Number.isFinite(value.peak) &&
-    Number.isFinite(value.startS) &&
-    Number.isFinite(value.durationS));
+    isAmount(value.peak) &&
+    isAmount(value.startS) &&
+    isAmount(value.durationS));
 
 const NODE_HEALTHS: ReadonlyArray<NodeHealth> = ['down', 'degraded'];
 
@@ -30,8 +32,8 @@ const isOptionalFault = (value: unknown): boolean =>
   value === undefined ||
   (isObject(value) &&
     NODE_HEALTHS.includes(value.health as NodeHealth) &&
-    Number.isFinite(value.startS) &&
-    Number.isFinite(value.durationS));
+    isAmount(value.startS) &&
+    isAmount(value.durationS));
 
 export const isNodeTemplate = (value: unknown): value is NodeTemplate =>
   isObject(value) &&
@@ -48,11 +50,11 @@ export const isNode = (value: unknown): value is DiagramNode =>
   typeof value.meta === 'string' &&
   typeof value.tag === 'string' &&
   NODE_TYPES.includes(value.type as NodeType) &&
-  isOptionalNumber(value.load) &&
-  isOptionalNumber(value.capacity) &&
+  isOptionalAmount(value.load) &&
+  isOptionalAmount(value.capacity) &&
   isOptionalReplicas(value.replicas) &&
   isOptionalPercent(value.hitPct) &&
-  isOptionalNumber(value.latencyMs) &&
+  isOptionalAmount(value.latencyMs) &&
   isOptionalProfile(value.profile) &&
   isOptionalFault(value.fault);
 
