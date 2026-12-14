@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import NodeActions from '@/components/app/node-actions';
 import { edgesAtom, nodesAtom, selectedNodeIdAtom } from '@/stores/diagram';
 import {
+  addedInstancesAtom,
   capacityReportAtom,
   effectiveHealthAtom,
   failedInstancesAtom,
@@ -27,6 +28,7 @@ export default function NodeInspector() {
   const health = useAtomValue(effectiveHealthAtom);
   const report = useAtomValue(capacityReportAtom);
   const failedInstances = useAtomValue(failedInstancesAtom);
+  const addedInstances = useAtomValue(addedInstancesAtom);
 
   const selectedNode = useMemo(() => nodes.find((node) => node.id === selectedNodeId) ?? null, [nodes, selectedNodeId]);
 
@@ -55,6 +57,8 @@ export default function NodeInspector() {
   const sim = simResult?.nodes.get(selectedNode.id);
   const nodeHealth = health.get(selectedNode.id);
   const failed = failedInstances.get(selectedNode.id);
+  const added = addedInstances.get(selectedNode.id);
+  const instances = (selectedNode.replicas ?? 1) + (added ?? 0);
 
   return (
     <div className={styles['node-inspector']}>
@@ -82,6 +86,13 @@ export default function NodeInspector() {
               placeholder={SIM_DEFAULTS[selectedNode.type].capacity}
             />
             <NumberField node={selectedNode} label="Instances" field="replicas" placeholder={1} count />
+            <NumberField
+              node={selectedNode}
+              label="Max instances"
+              field="maxReplicas"
+              placeholder={selectedNode.replicas ?? 1}
+              count
+            />
             {CACHING_TYPES.has(selectedNode.type) ? (
               <NumberField node={selectedNode} label="Hit ratio %" field="hitPct" placeholder={0} max={100} />
             ) : null}
@@ -130,11 +141,11 @@ export default function NodeInspector() {
             <span className={styles['node-inspector__property-value']}>{nodeHealth}</span>
           </div>
         ) : null}
-        {failed ? (
+        {failed || added ? (
           <div className={styles['node-inspector__property']}>
             <span className={styles['node-inspector__property-label']}>instances up</span>
             <span className={styles['node-inspector__property-value']}>
-              {`${runningInstances(selectedNode, failed)} of ${selectedNode.replicas ?? 1}`}
+              {`${runningInstances({ ...selectedNode, replicas: instances }, failed)} of ${instances}`}
             </span>
           </div>
         ) : null}

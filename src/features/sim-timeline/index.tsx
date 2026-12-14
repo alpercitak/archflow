@@ -68,7 +68,9 @@ export default function SimTimeline() {
     const what =
       event.health === 'instance-down'
         ? `${event.instancesDown} ${event.instancesDown === 1 ? 'instance' : 'instances'} down`
-        : event.health;
+        : event.health === 'scaled'
+          ? `scaled to ${event.instances}`
+          : event.health;
     return [{ event, label: `${event.t.toFixed(1)}s ${label} ${what}` }];
   });
   const markers = labeledEvents.filter(({ event }) => event.t >= firstT && event.t <= lastT);

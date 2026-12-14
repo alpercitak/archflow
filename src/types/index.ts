@@ -38,6 +38,8 @@ export interface DiagramNode extends Position {
   capacity?: number;
   // Identical instances sharing the node's traffic; capacity is per instance. Absent means one.
   replicas?: number;
+  // Autoscaling adds instances up to this many while simulating. Absent, or not above replicas, means it is off.
+  maxReplicas?: number;
   // Caches and CDNs: percent of requests answered without calling onward. Absent means 0.
   hitPct?: number;
   latencyMs?: number;
@@ -111,12 +113,23 @@ export interface SimSample {
   latencyMs: number;
 }
 
+export interface AutoscaleState {
+  // Instances in service beyond the node's replicas.
+  added: number;
+  // When each booting instance starts serving.
+  readyAtS: Array<number>;
+  // How long the node has had more instances than it needs.
+  surplusS: number;
+}
+
 export interface SimEvent {
   t: number;
   nodeId: number;
-  health: NodeHealth | 'recovered' | 'instance-down';
+  health: NodeHealth | 'recovered' | 'instance-down' | 'scaled';
   // How many of the node's instances are failed, on 'instance-down' events.
   instancesDown?: number;
+  // How many instances the node has, on 'scaled' events.
+  instances?: number;
 }
 
 export interface SimResult {

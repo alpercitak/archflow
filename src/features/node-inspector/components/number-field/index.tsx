@@ -9,7 +9,7 @@ import styles from '../input-field/index.module.css';
 interface Props {
   node: DiagramNode;
   label: string;
-  field: 'load' | 'capacity' | 'replicas' | 'hitPct' | 'latencyMs';
+  field: 'load' | 'capacity' | 'replicas' | 'maxReplicas' | 'hitPct' | 'latencyMs';
   placeholder: number;
   // Accepts whole numbers from 1 only.
   count?: boolean;

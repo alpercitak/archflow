@@ -11,6 +11,7 @@ import {
   setNodeSizeActionAtom,
 } from '@/stores/diagram';
 import {
+  addedInstancesAtom,
   effectiveHealthAtom,
   failedInstancesAtom,
   forgetSimNodeActionAtom,
@@ -37,6 +38,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
   const sim = simResult?.nodes.get(node.id);
   const health = useAtomValue(effectiveHealthAtom).get(node.id);
   const failedInstances = useAtomValue(failedInstancesAtom).get(node.id);
+  const added = useAtomValue(addedInstancesAtom).get(node.id) ?? 0;
   const setNodeSize = useSetAtom(setNodeSizeActionAtom);
   const forgetNode = useSetAtom(forgetNodeActionAtom);
   const forgetSimNode = useSetAtom(forgetSimNodeActionAtom);
@@ -81,7 +83,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
     health === 'degraded' && styles['node-item--degraded'],
   );
   const style = { left: node.x, top: node.y };
-  const badge = nodeBadge(node, failedInstances);
+  const badge = nodeBadge({ ...node, replicas: (node.replicas ?? 1) + added }, failedInstances);
 
   return (
     <div ref={ref} className={className} style={style} onPointerDown={handlePointerDown} onContextMenu={onContextMenu}>

@@ -2,15 +2,18 @@ import { atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import { edgesAtom, nodesAtom, replaceDiagramActionAtom } from '@/stores/diagram';
 import type { DiagramSnapshot } from '@/stores/diagram/index.types';
-import type { BreakerState, NodeHealth, SimEvent, SimSample } from '@/types';
+import type { AutoscaleState, BreakerState, DiagramNode, NodeHealth, SimEvent, SimSample } from '@/types';
+import { addedInstances } from '@/utils/added-instances';
 import { analyzeCapacity } from '@/utils/analyze-capacity';
 import { stepAutoFail } from '@/utils/auto-fail';
+import { isAutoscaled } from '@/utils/autoscaling';
 import { breakerAllowance } from '@/utils/breaker-allowance';
 import { effectiveHealth } from '@/utils/effective-health';
 import { healthChanges } from '@/utils/health-changes';
 import { runningInstances } from '@/utils/running-instances';
 import { sameSimInputs } from '@/utils/same-sim-inputs';
 import { simulate } from '@/utils/simulate';
+import { stepAutoscale } from '@/utils/step-autoscale';
 import { stepBreakers } from '@/utils/step-breakers';
 import { withoutFailedInstances } from '@/utils/without-failed-instances';
 import { SIM_HISTORY_SIZE, type SIM_SPEEDS } from './constants';
@@ -30,18 +33,52 @@ export const simOverloadAtom = atom<ReadonlyMap<number, number>>(new Map());
 export const simRecoverAtAtom = atom<ReadonlyMap<number, number>>(new Map());
 export const simEventsAtom = atom<Array<SimEvent>>([]);
 export const simBreakersAtom = atom<ReadonlyMap<number, BreakerState>>(new Map());
+export const simAutoscaleAtom = atom<ReadonlyMap<number, AutoscaleState>>(new Map());
 
 const simNodesAtom = selectAtom(nodesAtom, (nodes) => nodes, sameSimInputs);
-const NO_FAILED_INSTANCES: ReadonlyMap<number, number> = new Map();
+const NO_INSTANCES: ReadonlyMap<number, number> = new Map();
 
 export const failedInstancesAtom = atom((get) =>
-  get(simulationEnabledAtom) ? get(simFailedInstancesAtom) : NO_FAILED_INSTANCES,
+  get(simulationEnabledAtom) ? get(simFailedInstancesAtom) : NO_INSTANCES,
 );
-const runningNodesAtom = atom((get) => withoutFailedInstances(get(simNodesAtom), get(failedInstancesAtom)));
+
+/** Instances the autoscaler has in service on top of each node's own. */
+export const addedInstancesAtom = atom((get) => {
+  const states = get(simAutoscaleAtom);
+  if (!get(simulationEnabledAtom) || states.size === 0) {
+    return NO_INSTANCES;
+  }
+  const failed = get(simFailedInstancesAtom);
+  return new Map(
+    get(simNodesAtom).map((node) => [
+      node.id,
+      addedInstances(node, states.get(node.id)?.added ?? 0, failed.get(node.id)),
+    ]),
+  );
+});
+
+const withAdded = (node: DiagramNode, added = 0): DiagramNode =>
+  added > 0 ? { ...node, replicas: (node.replicas ?? 1) + added } : node;
+
+const runningNodesAtom = atom((get) => {
+  const added = get(addedInstancesAtom);
+  return withoutFailedInstances(
+    get(simNodesAtom).map((node) => withAdded(node, added.get(node.id))),
+    get(failedInstancesAtom),
+  );
+});
 
 export const effectiveHealthAtom = atom((get) =>
   get(simulationEnabledAtom) ? effectiveHealth(get(simNodesAtom), get(simHealthAtom), get(simTimeAtom)) : new Map(),
 );
+
+// Capacity is judged with autoscaled nodes at their maximum, which is what they can grow to.
+const fullScaleNodesAtom = atom((get) => {
+  const running = get(runningNodesAtom);
+  return get(simNodesAtom).map((node, i) =>
+    isAutoscaled(node) ? { ...node, replicas: node.maxReplicas } : (running[i] ?? node),
+  );
+});
 
 export const simulationResultAtom = atom((get) =>
   get(simulationEnabledAtom)
@@ -57,7 +94,7 @@ export const simulationResultAtom = atom((get) =>
 
 export const capacityReportAtom = atom((get) =>
   get(simulationEnabledAtom)
-    ? analyzeCapacity(get(runningNodesAtom), get(edgesAtom), get(simTimeAtom), get(effectiveHealthAtom))
+    ? analyzeCapacity(get(fullScaleNodesAtom), get(edgesAtom), get(simTimeAtom), get(effectiveHealthAtom))
     : null,
 );
 
@@ -87,8 +124,29 @@ export const tickSimulationActionAtom = atom(null, (get, set, dtS: number) => {
   }
 
   const events = healthChanges(healthBefore, get(effectiveHealthAtom), t);
-  set(simEventsAtom, (prev) => [...prev, ...events].slice(-SIM_HISTORY_SIZE));
   set(simBreakersAtom, stepBreakers(get(simBreakersAtom), get(edgesAtom), result, t, dtS));
+
+  const addedBefore = get(addedInstancesAtom);
+  set(
+    simAutoscaleAtom,
+    stepAutoscale(
+      get(simAutoscaleAtom),
+      get(simNodesAtom),
+      get(simFailedInstancesAtom),
+      get(effectiveHealthAtom),
+      result,
+      t,
+      dtS,
+    ),
+  );
+  const addedAfter = get(addedInstancesAtom);
+  for (const node of get(simNodesAtom)) {
+    const added = addedAfter.get(node.id) ?? 0;
+    if (added !== (addedBefore.get(node.id) ?? 0)) {
+      events.push({ t, nodeId: node.id, health: 'scaled', instances: (node.replicas ?? 1) + added });
+    }
+  }
+  set(simEventsAtom, (prev) => [...prev, ...events].slice(-SIM_HISTORY_SIZE));
 });
 
 export const setNodeHealthActionAtom = atom(
@@ -121,7 +179,7 @@ export const setNodeHealthActionAtom = atom(
 export const failInstanceActionAtom = atom(null, (get, set, nodeId: number) => {
   const node = get(nodesAtom).find((n) => n.id === nodeId);
   const failed = get(simFailedInstancesAtom).get(nodeId) ?? 0;
-  if (!node || runningInstances(node, failed) === 1) {
+  if (!node || runningInstances(withAdded(node, get(addedInstancesAtom).get(nodeId)), failed) === 1) {
     return;
   }
   const instancesDown = failed + 1;
@@ -146,6 +204,7 @@ export const resetSimulationActionAtom = atom(null, (_, set) => {
   set(simRecoverAtAtom, new Map());
   set(simEventsAtom, []);
   set(simBreakersAtom, new Map());
+  set(simAutoscaleAtom, new Map());
 });
 
 // Loads a different diagram. Node ids repeat between diagrams, so no simulation state may carry over.
@@ -162,6 +221,7 @@ export const forgetSimNodeActionAtom = atom(null, (_, set, nodeId: number) => {
   set(simFailedInstancesAtom, without);
   set(simOverloadAtom, without);
   set(simRecoverAtAtom, without);
+  set(simAutoscaleAtom, without);
   set(simEventsAtom, (prev) =>
     prev.some((event) => event.nodeId === nodeId) ? prev.filter((event) => event.nodeId !== nodeId) : prev,
   );

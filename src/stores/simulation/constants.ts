@@ -45,6 +45,12 @@ export const BREAKER_OPEN_S = 10;
 export const BREAKER_PROBE_SHARE = 0.1;
 export const BREAKER_PROBE_S = 2;
 
+// Autoscaling adds instances to keep each near the target utilization. They take time to boot, and are removed only
+// after a lull, so a short dip doesn't undo them.
+export const AUTOSCALE_TARGET_UTILIZATION = WARN_UTILIZATION;
+export const AUTOSCALE_BOOT_S = 3;
+export const AUTOSCALE_IN_AFTER_S = 10;
+
 export const SIM_TICK_MS = 100;
 export const SIM_SPEEDS = [1, 2, 5, 10] as const;
 export const SIM_HISTORY_SIZE = 300;

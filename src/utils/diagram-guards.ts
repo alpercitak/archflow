@@ -59,6 +59,7 @@ export const isNode = (value: unknown): value is DiagramNode =>
   isOptionalAmount(value.load) &&
   isOptionalAmount(value.capacity) &&
   isOptionalReplicas(value.replicas) &&
+  isOptionalReplicas(value.maxReplicas) &&
   isOptionalPercent(value.hitPct) &&
   isOptionalAmount(value.latencyMs) &&
   isOptionalProfile(value.profile) &&

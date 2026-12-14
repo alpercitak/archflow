@@ -3,6 +3,7 @@ import { DEFAULT_EDGES, DEFAULT_NODES } from '@/stores/diagram/constants';
 import { describe, expect, test } from 'bun:test';
 
 const {
+  addedInstancesAtom,
   capacityReportAtom,
   failInstanceActionAtom,
   forgetSimNodeActionAtom,
@@ -91,5 +92,58 @@ describe('failing single instances', () => {
     expect(store.get(simFailedInstancesAtom).size).toBe(0);
     expect(demandOf(store)?.instances).toBe(3);
     expect(store.get(simEventsAtom).at(-1)?.health).toBe('recovered');
+  });
+});
+
+describe('autoscaling', () => {
+  const scalingStore = () => {
+    const store = createStore();
+    store.set(nodesAtom, [
+      { id: 1, type: 'client', label: 'Client', meta: '', tag: '', x: 0, y: 0, load: 1000 },
+      { id: 2, type: 'service', label: 'API', meta: '', tag: '', x: 0, y: 0, capacity: 300, maxReplicas: 4 },
+    ]);
+    store.set(edgesAtom, [{ id: 1, label: '', from: 1, to: 2, fromPort: 'right', toPort: 'left' }]);
+    store.set(simulationEnabledAtom, true);
+    return store;
+  };
+  const tick = (store: ReturnType<typeof createStore>, seconds: number) => {
+    for (let i = 0; i < seconds; i++) {
+      store.set(tickSimulationActionAtom, 1);
+    }
+  };
+  const setLoad = (store: ReturnType<typeof createStore>, load: number) =>
+    store.set(nodesAtom, (nodes) => nodes.map((node) => (node.id === 1 ? { ...node, load } : node)));
+
+  test('adds instances once they have booted', () => {
+    const store = scalingStore();
+    tick(store, 3);
+    expect(store.get(addedInstancesAtom).get(2) ?? 0).toBe(0);
+    tick(store, 1);
+    expect(store.get(addedInstancesAtom).get(2)).toBe(3);
+    expect(store.get(simulationResultAtom)?.droppedRps).toBe(0);
+    expect(store.get(simEventsAtom)).toEqual([{ t: 4, nodeId: 2, health: 'scaled', instances: 4 }]);
+  });
+
+  test('removes them only after a lull', () => {
+    const store = scalingStore();
+    tick(store, 5);
+    setLoad(store, 100);
+    tick(store, 9);
+    expect(store.get(addedInstancesAtom).get(2)).toBe(3);
+    tick(store, 1);
+    expect(store.get(addedInstancesAtom).get(2)).toBe(0);
+  });
+
+  test('replaces a failed instance, within the maximum', () => {
+    const store = scalingStore();
+    tick(store, 5);
+    store.set(failInstanceActionAtom, 2);
+    tick(store, 5);
+    expect(store.get(addedInstancesAtom).get(2)).toBe(4);
+    expect(store.get(simulationResultAtom)?.droppedRps).toBe(0);
+  });
+
+  test('reports capacity at the maximum size', () => {
+    expect(scalingStore().get(capacityReportAtom)?.maxLoadRps).toBe(1200);
   });
 });

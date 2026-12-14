@@ -4,6 +4,7 @@ import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import { deleteNodeActionAtom, duplicateNodeActionAtom, nodesAtom, startConnectingActionAtom } from '@/stores/diagram';
 import {
+  addedInstancesAtom,
   failInstanceActionAtom,
   setNodeHealthActionAtom,
   simFailedInstancesAtom,
@@ -27,6 +28,7 @@ export default function NodeActions({ nodeId }: Props) {
   const setNodeHealth = useSetAtom(setNodeHealthActionAtom);
   const failedInstances = useAtomValue(simFailedInstancesAtom).get(nodeId) ?? 0;
   const failInstance = useSetAtom(failInstanceActionAtom);
+  const added = useAtomValue(addedInstancesAtom).get(nodeId) ?? 0;
 
   return (
     <div>
@@ -41,7 +43,9 @@ export default function NodeActions({ nodeId }: Props) {
       {simulating && node && node.type !== 'note' ? (
         <>
           <div className={styles['node-actions__divider']} />
-          {health !== 'down' && node.type !== 'client' && runningInstances(node, failedInstances) > 1 ? (
+          {health !== 'down' &&
+          node.type !== 'client' &&
+          runningInstances({ ...node, replicas: (node.replicas ?? 1) + added }, failedInstances) > 1 ? (
             <Button onClick={() => failInstance(nodeId)}>
               <Icon icon={PowerOff} />
               Fail one instance

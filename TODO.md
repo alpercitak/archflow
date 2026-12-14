@@ -3,7 +3,7 @@
 ## Simulation
 
 - [x] Fail a single instance instead of all of a node's instances.
-- [ ] Autoscaling.
+- [x] Autoscaling.
 - [ ] Show circuit breaker changes in the timeline's event list.
 
 ## Editing
