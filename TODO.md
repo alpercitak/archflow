@@ -1,15 +1,7 @@
 # TODO
 
-## Simulation
-
-- [x] Fail a single instance instead of all of a node's instances.
-- [x] Autoscaling.
-- [x] Show circuit breaker changes in the timeline's event list.
-
 ## Editing
 
-- [x] Multi-select.
-- [x] Snapping.
 - [ ] Group boxes.
 
 ## Accessibility
