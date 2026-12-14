@@ -2,18 +2,6 @@ import { createStore } from 'jotai';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { DEFAULT_EDGES, DEFAULT_NODES } from './constants';
 
-const memory = new Map<string, string>();
-globalThis.localStorage = {
-  get length() {
-    return memory.size;
-  },
-  key: (index) => [...memory.keys()][index] ?? null,
-  getItem: (key) => memory.get(key) ?? null,
-  setItem: (key, value) => void memory.set(key, value),
-  removeItem: (key) => void memory.delete(key),
-  clear: () => memory.clear(),
-};
-
 const {
   addNodeActionAtom,
   deleteEdgeActionAtom,
@@ -34,7 +22,7 @@ const moveTo = (x: number, historyKey?: string) => ({
 });
 
 describe('diagram history', () => {
-  beforeEach(() => memory.clear());
+  beforeEach(() => localStorage.clear());
 
   test('undoes and redoes a delete', () => {
     const store = createStore();
@@ -67,18 +55,18 @@ describe('diagram history', () => {
 
   test('ignores stored nodes with duplicate ids', () => {
     const node = { ...DEFAULT_NODES[0] };
-    memory.set('archflow:nodes', JSON.stringify([node, node]));
+    localStorage.setItem('archflow:nodes', JSON.stringify([node, node]));
     expect(createStore().get(nodesAtom)).toEqual(DEFAULT_NODES);
   });
 
   test('keeps a copy of stored data it cannot load', () => {
     for (const raw of ['[{"id":1,"x":null}]', 'not json']) {
-      memory.set('archflow:nodes', raw);
+      localStorage.setItem('archflow:nodes', raw);
       // Storage is read on import and again on subscribe.
       const store = createStore();
       const unsubscribe = store.sub(nodesAtom, () => {});
       expect(store.get(nodesAtom)).toEqual(DEFAULT_NODES);
-      expect(memory.get('archflow:nodes:backup')).toBe(raw);
+      expect(localStorage.getItem('archflow:nodes:backup')).toBe(raw);
       unsubscribe();
     }
   });
@@ -101,7 +89,7 @@ describe('diagram history', () => {
 });
 
 describe('edge actions', () => {
-  beforeEach(() => memory.clear());
+  beforeEach(() => localStorage.clear());
 
   const labelOf = (store: ReturnType<typeof createStore>) => store.get(edgesAtom).find((e) => e.id === 1)?.label;
 

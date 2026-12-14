@@ -2,18 +2,6 @@ import { createStore } from 'jotai';
 import { DEFAULT_EDGES, DEFAULT_NODES } from '@/stores/diagram/constants';
 import { describe, expect, test } from 'bun:test';
 
-const memory = new Map<string, string>();
-globalThis.localStorage = {
-  get length() {
-    return memory.size;
-  },
-  key: (index) => [...memory.keys()][index] ?? null,
-  getItem: (key) => memory.get(key) ?? null,
-  setItem: (key, value) => void memory.set(key, value),
-  removeItem: (key) => void memory.delete(key),
-  clear: () => memory.clear(),
-};
-
 const { forgetSimNodeActionAtom, loadDiagramActionAtom, setNodeHealthActionAtom, simEventsAtom, simHealthAtom } =
   await import('.');
 
