@@ -2,7 +2,6 @@
 
 ## Housekeeping
 
-- [ ] Add a description and preview image to `index.html`, so shared links look right in chat.
 - [ ] Minor and patch package updates.
 
 ## Check by hand
