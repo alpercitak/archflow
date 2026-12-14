@@ -1,6 +1,6 @@
 # Archflow
 
-Single Vite + React 19 app for sketching architecture diagrams. State in Jotai; deployed to Vercel.
+Single Vite + React 19 app for sketching architecture diagrams. State in Jotai; deployed to Vercel and Cloudflare Pages (the README's live demo).
 
 ## Conventions
 
