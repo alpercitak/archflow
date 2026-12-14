@@ -1,11 +1,5 @@
 # TODO
 
-## Next
-
-- [ ] Scenarios for the newer simulation features (they are only reachable from a connection's menu):
-  - **Retry storm**: a small overload that retries turn into an outage.
-  - **Bad instance**: a load balancer with one failing target, where a circuit breaker takes success from about half to about 90%.
-
 ## Simulation
 
 - [ ] Fail a single instance instead of all of a node's instances.

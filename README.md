@@ -40,7 +40,10 @@ Toggle **Simulate** to push traffic through the diagram:
 - Nodes overloaded for 5s crash and recover after 15s; toggle **Auto-fail** on the timeline to turn this off
 - Nodes can have a scripted fault in the inspector (down or degraded, with a start and duration in seconds)
 - Failures, degradations and recoveries appear as markers on the timeline chart, with the latest ones listed beside it
-- **Scenario** presets (Traffic spike, Service failure) replace the canvas with a ready-made run and start it
+- **Scenario** presets replace the canvas with a ready-made run and start it:
+  - **Traffic spike** and **Service failure** run the example diagram
+  - **Retry storm**: a 10% overload that retries on two hops turn into an outage. It turns Auto-fail off; set the retries to 0 to compare
+  - **Bad instance**: one of two instances behind a load balancer is too slow to answer in time. Circuit breakers take success from about half to about 90%
 
 Every node type has default capacity and latency; override them per node in the inspector. Set **Instances** to run several copies of a node: capacity is per instance, and failing or degrading applies to all of them.
 

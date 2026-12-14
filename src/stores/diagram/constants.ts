@@ -1,7 +1,7 @@
 import type { DiagramEdge, DiagramNode, NodeType, Port } from '@/types';
 import { getNodeTag } from '@/utils/node-tag';
 
-const n = (
+export const n = (
   id: number,
   type: NodeType,
   label: string,
@@ -11,7 +11,7 @@ const n = (
   tag?: string,
 ): DiagramNode => ({ id, type, label, meta, tag: tag ?? getNodeTag(type), x, y });
 
-const e = (id: number, from: number, fromPort: Port, to: number, toPort: Port): DiagramEdge => ({
+export const e = (id: number, from: number, fromPort: Port, to: number, toPort: Port): DiagramEdge => ({
   id,
   from,
   fromPort,

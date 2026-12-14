@@ -3,8 +3,8 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
+import { fitViewActionAtom } from '@/stores/canvas';
 import { nodesAtom } from '@/stores/diagram';
-import { DEFAULT_EDGES } from '@/stores/diagram/constants';
 import {
   loadDiagramActionAtom,
   resetSimulationActionAtom,
@@ -19,6 +19,7 @@ import {
 } from '@/stores/simulation';
 import { SIM_SPEEDS } from '@/stores/simulation/constants';
 import type { SimSample } from '@/types';
+import { afterPaint } from '@/utils/after-paint';
 import { SCENARIOS } from './constants';
 import { useSimClock } from './hooks/sim-clock';
 import styles from './index.module.css';
@@ -41,6 +42,7 @@ export default function SimTimeline() {
   const nodes = useAtomValue(nodesAtom);
   const reset = useSetAtom(resetSimulationActionAtom);
   const loadDiagram = useSetAtom(loadDiagramActionAtom);
+  const fitView = useSetAtom(fitViewActionAtom);
   useSimClock();
 
   if (!enabled) {
@@ -70,8 +72,10 @@ export default function SimTimeline() {
     if (!scenario || !window.confirm(`Replace the canvas with the "${scenario.label}" scenario?`)) {
       return;
     }
-    loadDiagram({ nodes: scenario.nodes, edges: DEFAULT_EDGES });
+    loadDiagram({ nodes: scenario.nodes, edges: scenario.edges });
+    setAutoFail(scenario.autoFail ?? true);
     setPlaying(true);
+    afterPaint(() => fitView());
   };
 
   return (
