@@ -14,6 +14,7 @@ Archflow is a lightweight architecture canvas for sketching systems the way team
 - Connect ports to draw flows; right-click or double-click a flow to label it, set its traffic share, retries, timeout and circuit breaker or delete it
 - Edit a node's label, sublabel and protocol in the inspector
 - Import and export JSON or YAML, export SVG or Mermaid
+- **Fit view** brings the whole diagram on screen; opening a shared link or a file does it for you
 - **Share** copies a link with the whole diagram compressed into it. There is no server copy, and very large diagrams make links that some chat tools cut off
 - Autosaves the diagram in your browser; **Example** restores the sample architecture
 
@@ -52,6 +53,7 @@ Scroll to pan the canvas; pinch or ⌘/Ctrl + scroll to zoom. On touch screens, 
 | Delete / Backspace | Delete selected node        |
 | ⌘/Ctrl + D         | Duplicate selected node     |
 | ⌘/Ctrl + 0         | Reset view                  |
+| ⇧ + 1              | Fit the diagram to the view |
 | ⌘/Ctrl + Z         | Undo                        |
 | ⇧ + ⌘/Ctrl + Z     | Redo                        |
 | Esc                | Deselect, cancel connection |

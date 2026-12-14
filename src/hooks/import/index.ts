@@ -1,8 +1,10 @@
 import { useSetAtom, useStore } from 'jotai';
 import { useFilePicker } from '@/hooks/file-picker';
+import { fitViewActionAtom } from '@/stores/canvas';
 import { loadDiagramActionAtom } from '@/stores/simulation';
 import { showToastAtom } from '@/stores/toast';
 import type { DiagramEdge, DiagramNode } from '@/types';
+import { afterPaint } from '@/utils/after-paint';
 import { hasUniqueIds, isEdge, isNode, isObject } from '@/utils/diagram-guards';
 import { importJson } from './import-json';
 import { importYaml } from './import-yaml';
@@ -41,6 +43,7 @@ export const useImport = () => {
         return;
       }
       store.set(loadDiagramActionAtom, diagram);
+      afterPaint(() => store.set(fitViewActionAtom));
       showToast(`Imported: ${file.name}`);
     } catch {
       showToast('Import failed.');

@@ -1,6 +1,6 @@
 import { useSetAtom, useStore } from 'jotai';
 import { useEffect } from 'react';
-import { resetViewAtom } from '@/stores/canvas';
+import { fitViewActionAtom, resetViewAtom } from '@/stores/canvas';
 import { contextMenuAtom } from '@/stores/context-menu';
 import {
   cancelConnectingActionAtom,
@@ -19,6 +19,7 @@ export const useKeyboardShortcuts = () => {
   const setSelectedNodeId = useSetAtom(selectedNodeIdAtom);
   const setContextMenu = useSetAtom(contextMenuAtom);
   const resetView = useSetAtom(resetViewAtom);
+  const fitView = useSetAtom(fitViewActionAtom);
   const undo = useSetAtom(undoActionAtom);
   const redo = useSetAtom(redoActionAtom);
 
@@ -47,6 +48,11 @@ export const useKeyboardShortcuts = () => {
         e.preventDefault();
         duplicateNode(selectedNodeId);
       }
+      // By position, since Shift + 1 types a different character on each layout.
+      if (e.shiftKey && e.code === 'Digit1' && !e.metaKey && !e.ctrlKey && !inField) {
+        e.preventDefault();
+        fitView();
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === '0') {
         e.preventDefault();
         resetView();
@@ -63,5 +69,16 @@ export const useKeyboardShortcuts = () => {
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [store, setContextMenu, deleteNode, setSelectedNodeId, resetView, duplicateNode, cancelConnecting, undo, redo]);
+  }, [
+    store,
+    setContextMenu,
+    deleteNode,
+    setSelectedNodeId,
+    resetView,
+    fitView,
+    duplicateNode,
+    cancelConnecting,
+    undo,
+    redo,
+  ]);
 };

@@ -2,6 +2,7 @@ import AddNote from './components/add-note';
 import ClearAll from './components/clear-all';
 import Divider from './components/divider';
 import Export from './components/export';
+import FitView from './components/fit-view';
 import Import from './components/import';
 import LoadExample from './components/load-example';
 import ResetView from './components/reset-view';
@@ -22,6 +23,7 @@ export default function TopBar() {
       <LoadExample />
       <Divider />
       <ZoomDisplay />
+      <FitView />
       <ResetView />
       <Simulate />
       <div className={styles['topbar__right']}>

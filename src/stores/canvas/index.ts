@@ -1,12 +1,9 @@
 import { atom } from 'jotai';
+import { nodeSizesAtom, nodesAtom } from '@/stores/diagram';
 import type { Position } from '@/types';
 import { clamp } from '@/utils/clamp';
-
-const INITIAL_PAN_X = 30 as const;
-const INITIAL_PAN_Y = 30 as const;
-const INITIAL_ZOOM = 0.85 as const;
-const MIN_ZOOM = 0.2;
-const MAX_ZOOM = 3;
+import { fitView } from '@/utils/fit-view';
+import { INITIAL_PAN_X, INITIAL_PAN_Y, INITIAL_ZOOM, MAX_ZOOM, MIN_ZOOM } from './constants';
 
 export const zoomAtom = atom<number>(INITIAL_ZOOM);
 export const panXAtom = atom<number>(INITIAL_PAN_X);
@@ -19,6 +16,16 @@ export const resetViewAtom = atom(null, (_, set) => {
 });
 
 export const canvasSizeAtom = atom({ width: 0, height: 0 });
+
+/** Zooms and pans so the whole diagram is in view. */
+export const fitViewActionAtom = atom(null, (get, set) => {
+  const view = fitView(get(nodesAtom), get(nodeSizesAtom), get(canvasSizeAtom));
+  if (view) {
+    set(zoomAtom, view.zoom);
+    set(panXAtom, view.panX);
+    set(panYAtom, view.panY);
+  }
+});
 
 export const panByActionAtom = atom(null, (_, set, { x, y }: Position) => {
   set(panXAtom, (prev) => prev + x);

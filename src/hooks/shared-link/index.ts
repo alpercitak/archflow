@@ -2,8 +2,10 @@ import { useStore } from 'jotai';
 import { useEffect } from 'react';
 import { parseDiagram } from '@/hooks/import';
 import { SHARE_PREFIX } from '@/hooks/share/constants';
+import { fitViewActionAtom } from '@/stores/canvas';
 import { loadDiagramActionAtom } from '@/stores/simulation';
 import { showToastAtom } from '@/stores/toast';
+import { afterPaint } from '@/utils/after-paint';
 import { decodeShare } from '@/utils/decode-share';
 
 // Loads the diagram from a share link, on page load or when one is opened in the same tab.
@@ -31,6 +33,7 @@ export const useSharedLink = () => {
           return;
         }
         store.set(loadDiagramActionAtom, diagram);
+        afterPaint(() => store.set(fitViewActionAtom));
         store.set(showToastAtom, 'Shared diagram opened');
       } catch {
         store.set(showToastAtom, 'This share link is damaged');
