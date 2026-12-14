@@ -58,6 +58,8 @@ export type DiagramEdge = {
   sharePct?: number;
   // Times the source sends a failed request again. Absent means 0.
   retries?: number;
+  // How long the source waits for an answer before counting the attempt as failed. Absent means forever.
+  timeoutMs?: number;
 };
 
 export type ConnectingState = {
@@ -79,6 +81,8 @@ export type NodeHealth = 'down' | 'degraded';
 export interface RequestClass {
   weight: number;
   ok: number;
+  // Mean time to an answer; only tracked when some connection has a timeout.
+  ms: number;
 }
 
 export interface SimNodeResult {

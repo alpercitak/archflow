@@ -22,7 +22,7 @@ import type {
   SimResult,
   SimStatus,
 } from '@/types';
-import { expectedAttempts } from '@/utils/expected-attempts';
+import { callTarget } from '@/utils/call-target';
 import { expectedSlowest } from '@/utils/expected-slowest';
 import { findBackEdges } from '@/utils/find-back-edges';
 import { goodput } from '@/utils/goodput';
@@ -85,6 +85,7 @@ const callsOf = (node: SimNode, outs: Array<Link>, health: ReadonlyMap<number, N
  * Down nodes drop all inbound traffic, and overloaded ones complete less the further past capacity they are. Load balancers and gateways route each request to one healthy target, weighted by share; other nodes call each target
  * for its share of requests. Cache and CDN hits are answered without calling onward.
  * A connection with retries sends failed requests again, which adds load downstream; a failed attempt takes as long as a successful one.
+ * A connection with a timeout fails attempts that take longer. The target still does the work.
  * Edges that close a cycle, such as a drawn reply, carry no traffic.
  * Queues are asynchronous: their consumers still receive load, but their latency and failures don't count against the client request.
  */
@@ -126,6 +127,9 @@ export const simulate = (
       }
     }
   }
+  // Telling fast requests from slow ones is only needed to time them out.
+  const timed = flowing.some(({ edge }) => edge.timeoutMs !== undefined);
+
   // One pass through the diagram, sending each edge's requests the given average number of times.
   const run = (attempts: ReadonlyMap<number, number>) => {
     const inbound = new Map<number, number>();
@@ -179,12 +183,15 @@ export const simulate = (
     const success = new Map<number, Array<RequestClass>>();
     for (const { node, result, calls, missRate, served } of results.toReversed()) {
       const downstream = calls.map(({ link, p }) => {
-        const tries = (link.edge.retries ?? 0) + 1;
+        const { classes, waitRatio } = callTarget(
+          success.get(link.to.id) ?? [],
+          link.edge.retries ?? 0,
+          link.edge.timeoutMs,
+        );
         return {
           p,
-          ms: (expected.get(link.to.id) ?? 0) * (attempts.get(link.edge.id) ?? 1),
-          // A request is lost only if every attempt fails.
-          classes: (success.get(link.to.id) ?? []).map((c) => ({ weight: c.weight, ok: 1 - (1 - c.ok) ** tries })),
+          ms: (expected.get(link.to.id) ?? 0) * waitRatio * (attempts.get(link.edge.id) ?? 1),
+          classes,
         };
       });
       const routing = ROUTING_TYPES.has(node.type);
@@ -196,25 +203,30 @@ export const simulate = (
           : expectedSlowest(downstream);
       // Routing sends a request to one target; otherwise it needs every target it calls to succeed.
       const reach = detached
-        ? [{ weight: 1, ok: 1 }]
+        ? [{ weight: 1, ok: 1, ms: 0 }]
         : routing
-          ? downstream.flatMap(({ p, classes }) => classes.map((c) => ({ weight: p * c.weight, ok: c.ok })))
+          ? downstream.flatMap(({ p, classes }) => classes.map((c) => ({ ...c, weight: p * c.weight })))
           : downstream.reduce(
               (needs, { p, classes }) =>
                 mergeClasses(
                   needs.flatMap((need) => [
-                    { weight: need.weight * (1 - p), ok: need.ok },
-                    ...classes.map((c) => ({ weight: need.weight * p * c.weight, ok: need.ok * c.ok })),
+                    { ...need, weight: need.weight * (1 - p) },
+                    ...classes.map((c) => ({
+                      weight: need.weight * p * c.weight,
+                      ok: need.ok * c.ok,
+                      ms: Math.max(need.ms, c.ms),
+                    })),
                   ]),
                 ),
-              [{ weight: 1, ok: 1 }],
+              [{ weight: 1, ok: 1, ms: 0 }],
             );
       expected.set(node.id, result.latencyMs + missRate * downstreamMs);
+      const ownMs = timed ? result.latencyMs : 0;
       success.set(
         node.id,
         mergeClasses([
-          { weight: 1 - missRate, ok: served },
-          ...reach.map((c) => ({ weight: missRate * c.weight, ok: served * c.ok })),
+          { weight: 1 - missRate, ok: served, ms: ownMs },
+          ...reach.map((c) => ({ weight: missRate * c.weight, ok: served * c.ok, ms: ownMs + c.ms })),
         ]),
       );
     }
@@ -229,10 +241,7 @@ export const simulate = (
     const next = new Map(
       retrying.map(({ edge, to }) => [
         edge.id,
-        (pass.success.get(to.id) ?? []).reduce(
-          (sum, c) => sum + c.weight * expectedAttempts(1 - c.ok, edge.retries ?? 0),
-          0,
-        ),
+        callTarget(pass.success.get(to.id) ?? [], edge.retries ?? 0, edge.timeoutMs).attempts,
       ]),
     );
     if ([...next].every(([id, count]) => Math.abs(count - (attempts.get(id) ?? 1)) < RETRY_TOLERANCE)) {

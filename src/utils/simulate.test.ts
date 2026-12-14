@@ -377,3 +377,40 @@ describe('retries', () => {
     expect(result.throughputRps).toBe(0);
   });
 });
+
+describe('timeouts', () => {
+  const timed = (id: number, from: number, to: number, timeoutMs: number, retries = 0): DiagramEdge => ({
+    ...edge(id, from, to),
+    timeoutMs,
+    retries,
+  });
+  const client = node(1, 'client', { load: 100 });
+
+  test('fail a slow dependency that is not over capacity', () => {
+    const nodes = [client, node(2, 'service', { capacity: 1000, latencyMs: 900 })];
+    const result = simulate(nodes, [timed(1, 1, 2, 1000)]);
+    const meanMs = 900 / (1 - 0.1);
+    expect(result.throughputRps).toBeCloseTo(100 * (1 - Math.exp(-1000 / meanMs)));
+    expect(result.nodes.get(2)?.status).toBe('ok');
+    expect(result.clientLatencyMs.get(1)).toBeCloseTo(meanMs * (1 - Math.exp(-1000 / meanMs)));
+  });
+
+  test('cap how long an overloaded chain keeps a client waiting', () => {
+    const nodes = [client, node(2, 'service', { capacity: 1000 }), node(3, 'db', { capacity: 10, latencyMs: 500 })];
+    const result = simulate(nodes, [timed(1, 1, 2, 200), edge(2, 2, 3)]);
+    expect(result.clientLatencyMs.get(1)).toBeLessThanOrEqual(200);
+  });
+
+  test('never time out a cache hit because misses are slow', () => {
+    const nodes = [client, node(2, 'cdn', { hitPct: 80, latencyMs: 1 }), node(3, 'service', { latencyMs: 5000 })];
+    const result = simulate(nodes, [timed(1, 1, 2, 100), edge(2, 2, 3)]);
+    expect(result.throughputRps).toBeGreaterThan(80);
+    expect(result.throughputRps).toBeLessThan(81);
+  });
+
+  test('add load when what timed out is retried', () => {
+    const nodes = [client, node(2, 'service', { capacity: 1000, latencyMs: 900 })];
+    const result = simulate(nodes, [timed(1, 1, 2, 500, 2)]);
+    expect(result.nodes.get(2)?.inRps).toBeGreaterThan(200);
+  });
+});

@@ -25,7 +25,7 @@ export default function CapacityReport({ report }: Props) {
         <>
           <div className={styles['capacity-report__max']}>{`${Math.floor(maxLoadRps)} rps`}</div>
           <p className={styles['capacity-report__note']}>
-            {`is the most it takes without drops. Load is ${Math.round(loadRps)} rps.`}
+            {`is the most it takes before a node is over capacity. Load is ${Math.round(loadRps)} rps.`}
           </p>
         </>
       )}

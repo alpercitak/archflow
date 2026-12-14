@@ -31,6 +31,7 @@ const edges = DEFAULT_EDGES.map((edge, i) => ({
   label: i === 0 ? 'HTTPS: 443' : edge.label,
   sharePct: 40,
   retries: 2,
+  timeoutMs: i === 0 ? undefined : 250,
 }));
 
 const text = (result: ExportResult): Promise<string> => {

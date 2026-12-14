@@ -227,7 +227,7 @@ export const updateEdgeNumberActionAtom = atom(
       field,
       value,
       historyKey,
-    }: { edgeId: number; field: 'sharePct' | 'retries'; value: number; historyKey?: string },
+    }: { edgeId: number; field: 'sharePct' | 'retries' | 'timeoutMs'; value: number | undefined; historyKey?: string },
   ) => {
     set(checkpointActionAtom, historyKey);
     set(edgesAtom, (prev) => prev.map((edge) => (edge.id === edgeId ? { ...edge, [field]: value } : edge)));

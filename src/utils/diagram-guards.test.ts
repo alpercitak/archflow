@@ -135,3 +135,12 @@ describe('edge retries', () => {
     }
   });
 });
+
+describe('edge timeout', () => {
+  test('accepts only a positive number', () => {
+    expect(isEdge({ ...edge, timeoutMs: 200 })).toBe(true);
+    for (const timeoutMs of [0, -5, '200', Number.POSITIVE_INFINITY]) {
+      expect(isEdge({ ...edge, timeoutMs })).toBe(false);
+    }
+  });
+});

@@ -73,6 +73,17 @@ export default function EdgeActions({ edgeId }: Props) {
           }
         />
       </div>
+      <div className={styles['edge-actions__number']} onKeyDown={onKeyDown}>
+        <span>Timeout ms</span>
+        <DraftNumberInput
+          aria-label="Timeout in milliseconds, 0 for none"
+          value={edge.timeoutMs ?? 0}
+          onFocus={onFocus}
+          onCommit={(value) =>
+            updateNumber({ edgeId, field: 'timeoutMs', value: value || undefined, historyKey: historyKey.current })
+          }
+        />
+      </div>
       <div className={styles['edge-actions__divider']} />
       <Button onClick={() => deleteEdge(edgeId)}>
         <Icon icon={X} />

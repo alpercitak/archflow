@@ -20,6 +20,8 @@ const isOptionalReplicas = (value: unknown): boolean =>
 const isOptionalRetries = (value: unknown): boolean =>
   value === undefined || (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_RETRIES);
 
+const isOptionalTimeout = (value: unknown): boolean => value === undefined || (isAmount(value) && Number(value) > 0);
+
 const LOAD_PROFILE_KINDS: ReadonlyArray<LoadProfileKind> = ['ramp', 'spike', 'wave'];
 
 const isOptionalProfile = (value: unknown): boolean =>
@@ -71,7 +73,8 @@ export const isEdge = (value: unknown): value is DiagramEdge =>
   PORTS.includes(value.fromPort as Port) &&
   PORTS.includes(value.toPort as Port) &&
   isOptionalPercent(value.sharePct) &&
-  isOptionalRetries(value.retries);
+  isOptionalRetries(value.retries) &&
+  isOptionalTimeout(value.timeoutMs);
 
 export const hasUniqueIds = (items: Array<{ id: number }>): boolean =>
   new Set(items.map((item) => item.id)).size === items.length;
