@@ -39,7 +39,7 @@ Toggle **Simulate** to push traffic through the diagram:
 - Queues are asynchronous: consumers behind a queue still get load, but their failures and latency don't count against the client request
 - Nodes overloaded for 5s crash and recover after 15s; toggle **Auto-fail** on the timeline to turn this off
 - Nodes can have a scripted fault in the inspector (down or degraded, with a start and duration in seconds)
-- Failures, degradations and recoveries appear as markers on the timeline chart, with the latest ones listed beside it
+- Failures, degradations, recoveries and circuit breaker changes appear as markers on the timeline chart, with the latest ones listed beside it
 - **Scenario** presets replace the canvas with a ready-made run and start it:
   - **Traffic spike** and **Service failure** run the example diagram
   - **Retry storm**: a 10% overload that retries on two hops turn into an outage. It turns Auto-fail off; set the retries to 0 to compare

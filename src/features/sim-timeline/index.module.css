@@ -81,35 +81,44 @@
 .sim-timeline__marker--instance-down,
 .sim-timeline__marker--degraded,
 .sim-timeline__marker--recovered,
-.sim-timeline__marker--scaled {
+.sim-timeline__marker--scaled,
+.sim-timeline__marker--breaker-open,
+.sim-timeline__marker--breaker-half-open,
+.sim-timeline__marker--breaker-closed {
   fill: none;
   stroke-width: 1px;
   stroke-dasharray: 3 2;
 }
 .sim-timeline__marker--down,
-.sim-timeline__marker--instance-down {
+.sim-timeline__marker--instance-down,
+.sim-timeline__marker--breaker-open {
   stroke: var(--red);
 }
 .sim-timeline__marker--scaled {
   stroke: var(--accent);
 }
-.sim-timeline__marker--degraded {
+.sim-timeline__marker--degraded,
+.sim-timeline__marker--breaker-half-open {
   stroke: var(--amber);
 }
-.sim-timeline__marker--recovered {
+.sim-timeline__marker--recovered,
+.sim-timeline__marker--breaker-closed {
   stroke: var(--green);
 }
 .sim-timeline__event--down,
-.sim-timeline__event--instance-down {
+.sim-timeline__event--instance-down,
+.sim-timeline__event--breaker-open {
   color: var(--red);
 }
 .sim-timeline__event--scaled {
   color: var(--accent);
 }
-.sim-timeline__event--degraded {
+.sim-timeline__event--degraded,
+.sim-timeline__event--breaker-half-open {
   color: var(--amber);
 }
-.sim-timeline__event--recovered {
+.sim-timeline__event--recovered,
+.sim-timeline__event--breaker-closed {
   color: var(--green);
 }
 .sim-timeline__scenario {

@@ -8,6 +8,7 @@ import { analyzeCapacity } from '@/utils/analyze-capacity';
 import { stepAutoFail } from '@/utils/auto-fail';
 import { isAutoscaled } from '@/utils/autoscaling';
 import { breakerAllowance } from '@/utils/breaker-allowance';
+import { breakerChanges } from '@/utils/breaker-changes';
 import { effectiveHealth } from '@/utils/effective-health';
 import { healthChanges } from '@/utils/health-changes';
 import { runningInstances } from '@/utils/running-instances';
@@ -123,8 +124,11 @@ export const tickSimulationActionAtom = atom(null, (get, set, dtS: number) => {
     set(simRecoverAtAtom, next.recoverAtS);
   }
 
-  const events = healthChanges(healthBefore, get(effectiveHealthAtom), t);
-  set(simBreakersAtom, stepBreakers(get(simBreakersAtom), get(edgesAtom), result, t, dtS));
+  const events: Array<SimEvent> = healthChanges(healthBefore, get(effectiveHealthAtom), t);
+  const breakersBefore = get(simBreakersAtom);
+  const breakersAfter = stepBreakers(breakersBefore, get(edgesAtom), result, t, dtS);
+  set(simBreakersAtom, breakersAfter);
+  events.push(...breakerChanges(breakersBefore, breakersAfter, get(edgesAtom), t));
 
   const addedBefore = get(addedInstancesAtom);
   set(
@@ -164,7 +168,7 @@ export const setNodeHealthActionAtom = atom(
     set(simOverloadAtom, (prev) => new Map([...prev].filter(([id]) => id !== nodeId)));
     set(simRecoverAtAtom, (prev) => new Map([...prev].filter(([id]) => id !== nodeId)));
     const t = get(simTimeAtom);
-    const events: Array<SimEvent> = healthChanges(healthBefore, get(effectiveHealthAtom), t);
+    const events = healthChanges(healthBefore, get(effectiveHealthAtom), t);
     // Recovering a node brings its failed instances back too.
     if (health === null && get(simFailedInstancesAtom).has(nodeId)) {
       set(simFailedInstancesAtom, (prev) => new Map([...prev].filter(([id]) => id !== nodeId)));
@@ -188,7 +192,7 @@ export const failInstanceActionAtom = atom(null, (get, set, nodeId: number) => {
   // Failures at the same moment, as while paused, are one event.
   set(simEventsAtom, (prev) =>
     [
-      ...prev.filter((event) => event.t !== t || event.nodeId !== nodeId || event.health !== 'instance-down'),
+      ...prev.filter((event) => event.t !== t || event.health !== 'instance-down' || event.nodeId !== nodeId),
       { t, nodeId, health: 'instance-down' as const, instancesDown },
     ].slice(-SIM_HISTORY_SIZE),
   );
@@ -222,7 +226,7 @@ export const forgetSimNodeActionAtom = atom(null, (_, set, nodeId: number) => {
   set(simOverloadAtom, without);
   set(simRecoverAtAtom, without);
   set(simAutoscaleAtom, without);
-  set(simEventsAtom, (prev) =>
-    prev.some((event) => event.nodeId === nodeId) ? prev.filter((event) => event.nodeId !== nodeId) : prev,
-  );
+  const involves = (event: SimEvent) =>
+    'nodeId' in event ? event.nodeId === nodeId : event.from === nodeId || event.to === nodeId;
+  set(simEventsAtom, (prev) => (prev.some(involves) ? prev.filter((event) => !involves(event)) : prev));
 });

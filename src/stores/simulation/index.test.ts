@@ -55,6 +55,10 @@ describe('circuit breakers while playing', () => {
     const open = [...store.get(simBreakersAtom)].filter(([, state]) => state.phase === 'open').map(([id]) => id);
     expect(open.length).toBeGreaterThan(0);
     expect(store.get(simulationResultAtom)?.edges.get(open[0] ?? 0)).toBe(0);
+    const opened = store.get(simEventsAtom).filter((event) => 'edgeId' in event);
+    expect(opened.map((event) => [event.edgeId, event.health])).toEqual(open.map((id) => [id, 'breaker-open']));
+    store.set(forgetSimNodeActionAtom, 4);
+    expect(store.get(simEventsAtom).filter((event) => 'edgeId' in event && event.to === 4)).toEqual([]);
     store.set(loadDiagramActionAtom, { nodes: DEFAULT_NODES, edges: DEFAULT_EDGES });
     expect(store.get(simBreakersAtom).size).toBe(0);
   });

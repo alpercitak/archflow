@@ -4,7 +4,7 @@
 
 - [x] Fail a single instance instead of all of a node's instances.
 - [x] Autoscaling.
-- [ ] Show circuit breaker changes in the timeline's event list.
+- [x] Show circuit breaker changes in the timeline's event list.
 
 ## Editing
 

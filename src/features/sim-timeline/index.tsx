@@ -18,7 +18,7 @@ import {
   simulationEnabledAtom,
 } from '@/stores/simulation';
 import { SIM_SPEEDS } from '@/stores/simulation/constants';
-import type { SimSample } from '@/types';
+import type { SimEvent, SimSample } from '@/types';
 import { afterPaint } from '@/utils/after-paint';
 import { SCENARIOS } from './constants';
 import { useSimClock } from './hooks/sim-clock';
@@ -60,10 +60,16 @@ export default function SimTimeline() {
   const latencyMax = maxOf(history.map((s) => s.latencyMs));
   const last = history.at(-1);
 
-  const labeledEvents = events.flatMap((event) => {
-    const label = nodes.find((node) => node.id === event.nodeId)?.label;
-    if (!label) {
-      return [];
+  const nameOf = (nodeId: number) => nodes.find((node) => node.id === nodeId)?.label;
+  const describeEvent = (event: SimEvent): string | null => {
+    if (!('nodeId' in event)) {
+      const from = nameOf(event.from);
+      const to = nameOf(event.to);
+      return from && to ? `${from} → ${to} breaker ${event.health.replace('breaker-', '')}` : null;
+    }
+    const name = nameOf(event.nodeId);
+    if (!name) {
+      return null;
     }
     const what =
       event.health === 'instance-down'
@@ -71,7 +77,15 @@ export default function SimTimeline() {
         : event.health === 'scaled'
           ? `scaled to ${event.instances}`
           : event.health;
-    return [{ event, label: `${event.t.toFixed(1)}s ${label} ${what}` }];
+    return `${name} ${what}`;
+  };
+  const labeledEvents = events.flatMap((event) => {
+    const description = describeEvent(event);
+    if (!description) {
+      return [];
+    }
+    const key = `${event.t}-${'nodeId' in event ? event.nodeId : `edge-${event.edgeId}`}-${event.health}`;
+    return [{ event, key, label: `${event.t.toFixed(1)}s ${description}` }];
   });
   const markers = labeledEvents.filter(({ event }) => event.t >= firstT && event.t <= lastT);
   const recentEvents = labeledEvents.slice(-3);
@@ -135,9 +149,9 @@ export default function SimTimeline() {
             points={toPoints((s) => s.latencyMs, latencyMax)}
             vectorEffect="non-scaling-stroke"
           />
-          {markers.map(({ event, label }) => (
+          {markers.map(({ event, key, label }) => (
             <line
-              key={`${event.t}-${event.nodeId}-${event.health}`}
+              key={key}
               className={styles[`sim-timeline__marker--${event.health}`]}
               x1={toX(event.t)}
               x2={toX(event.t)}
@@ -161,11 +175,8 @@ export default function SimTimeline() {
           </span>
         </div>
         <div className={styles['sim-timeline__events']}>
-          {recentEvents.map(({ event, label }) => (
-            <span
-              key={`${event.t}-${event.nodeId}-${event.health}`}
-              className={styles[`sim-timeline__event--${event.health}`]}
-            >
+          {recentEvents.map(({ event, key, label }) => (
+            <span key={key} className={styles[`sim-timeline__event--${event.health}`]}>
               {label}
             </span>
           ))}

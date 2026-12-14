@@ -122,7 +122,7 @@ export interface AutoscaleState {
   surplusS: number;
 }
 
-export interface SimEvent {
+export interface NodeEvent {
   t: number;
   nodeId: number;
   health: NodeHealth | 'recovered' | 'instance-down' | 'scaled';
@@ -131,6 +131,17 @@ export interface SimEvent {
   // How many instances the node has, on 'scaled' events.
   instances?: number;
 }
+
+export interface BreakerEvent {
+  t: number;
+  edgeId: number;
+  // The connection's ends.
+  from: number;
+  to: number;
+  health: `breaker-${BreakerState['phase']}`;
+}
+
+export type SimEvent = NodeEvent | BreakerEvent;
 
 export interface SimResult {
   nodes: Map<number, SimNodeResult>;
