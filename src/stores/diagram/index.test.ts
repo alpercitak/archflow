@@ -18,6 +18,7 @@ const {
   addNodeActionAtom,
   deleteEdgeActionAtom,
   deleteNodeActionAtom,
+  duplicateNodeActionAtom,
   edgesAtom,
   nodesAtom,
   redoActionAtom,
@@ -80,6 +81,13 @@ describe('diagram history', () => {
       expect(memory.get('archflow:nodes:backup')).toBe(raw);
       unsubscribe();
     }
+  });
+
+  test('duplicating keeps the node settings', () => {
+    const store = createStore();
+    store.set(updateNodeActionAtom, { nodeId: 6, updater: (n) => ({ ...n, capacity: 50, replicas: 3 }) });
+    store.set(duplicateNodeActionAtom, 6);
+    expect(store.get(nodesAtom).at(-1)).toMatchObject({ label: 'Auth Service copy', capacity: 50, replicas: 3 });
   });
 
   test('a new change clears redo', () => {

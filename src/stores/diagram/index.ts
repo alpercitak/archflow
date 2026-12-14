@@ -144,14 +144,16 @@ export const duplicateNodeActionAtom = atom(null, (get, set, nodeId: number) => 
     return;
   }
 
-  set(addNodeActionAtom, {
-    item: {
-      ...originalNode,
-      label: `${originalNode.label} copy`,
-    },
+  const copy: DiagramNode = {
+    ...originalNode,
+    id: getNextId(nodes),
+    label: `${originalNode.label} copy`,
     x: originalNode.x + 30,
     y: originalNode.y + 30,
-  });
+  };
+  set(checkpointActionAtom);
+  set(nodesAtom, (prev) => [...prev, copy]);
+  set(selectedNodeIdAtom, copy.id);
 
   set(showToastAtom, 'Node duplicated');
 });
