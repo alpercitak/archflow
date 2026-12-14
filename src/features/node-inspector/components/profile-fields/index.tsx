@@ -1,10 +1,10 @@
 import { useSetAtom } from 'jotai';
 import type { ChangeEvent } from 'react';
-import Input from '@/components/ui/input';
 import { useEditHistoryKey } from '@/hooks/edit-history-key';
 import { updateNodeActionAtom } from '@/stores/diagram';
 import { SIM_DEFAULTS, SIM_PROFILE_DEFAULTS } from '@/stores/simulation/constants';
 import type { DiagramNode, LoadProfile, LoadProfileKind } from '@/types';
+import DraftNumberInput from '../draft-number-input';
 import inputStyles from '../input-field/index.module.css';
 import styles from './index.module.css';
 
@@ -56,12 +56,7 @@ export default function ProfileFields({ node }: Props) {
     });
   };
 
-  const onNumberChange = (field: (typeof NUMBER_FIELDS)[number]['field']) => (event: ChangeEvent<HTMLInputElement>) => {
-    const raw = event.target.value;
-    const value = Number(raw);
-    if (raw === '' || !Number.isFinite(value) || value < 0) {
-      return;
-    }
+  const onNumberCommit = (field: (typeof NUMBER_FIELDS)[number]['field']) => (value: number) => {
     updateNode({
       nodeId: node.id,
       updater: (prev) => (prev.profile ? { ...prev, profile: { ...prev.profile, [field]: value } } : prev),
@@ -85,7 +80,12 @@ export default function ProfileFields({ node }: Props) {
         ? NUMBER_FIELDS.map(({ field, label }) => (
             <div key={field} className={inputStyles['input-field']}>
               <span className={inputStyles['input-field__label']}>{label}</span>
-              <Input type="number" min={0} value={profile[field]} onFocus={onFocus} onChange={onNumberChange(field)} />
+              <DraftNumberInput
+                key={node.id}
+                value={profile[field]}
+                onFocus={onFocus}
+                onCommit={onNumberCommit(field)}
+              />
             </div>
           ))
         : null}
