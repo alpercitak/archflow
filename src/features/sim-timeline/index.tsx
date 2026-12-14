@@ -3,9 +3,10 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
-import { nodesAtom, replaceDiagramActionAtom } from '@/stores/diagram';
+import { nodesAtom } from '@/stores/diagram';
 import { DEFAULT_EDGES } from '@/stores/diagram/constants';
 import {
+  loadDiagramActionAtom,
   resetSimulationActionAtom,
   type SimSpeed,
   simAutoFailAtom,
@@ -39,7 +40,7 @@ export default function SimTimeline() {
   const events = useAtomValue(simEventsAtom);
   const nodes = useAtomValue(nodesAtom);
   const reset = useSetAtom(resetSimulationActionAtom);
-  const replaceDiagram = useSetAtom(replaceDiagramActionAtom);
+  const loadDiagram = useSetAtom(loadDiagramActionAtom);
   useSimClock();
 
   if (!enabled) {
@@ -69,8 +70,7 @@ export default function SimTimeline() {
     if (!scenario || !window.confirm(`Replace the canvas with the "${scenario.label}" scenario?`)) {
       return;
     }
-    replaceDiagram({ nodes: scenario.nodes, edges: DEFAULT_EDGES });
-    reset();
+    loadDiagram({ nodes: scenario.nodes, edges: DEFAULT_EDGES });
     setPlaying(true);
   };
 

@@ -2,11 +2,11 @@ import { useSetAtom } from 'jotai';
 import { X } from 'lucide-react';
 import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
-import { replaceDiagramActionAtom } from '@/stores/diagram';
+import { loadDiagramActionAtom } from '@/stores/simulation';
 import { showToastAtom } from '@/stores/toast';
 
 export default function ClearAll() {
-  const replaceDiagram = useSetAtom(replaceDiagramActionAtom);
+  const loadDiagram = useSetAtom(loadDiagramActionAtom);
   const showToast = useSetAtom(showToastAtom);
 
   const clearAll = () => {
@@ -14,7 +14,7 @@ export default function ClearAll() {
     if (!confirmed) {
       return;
     }
-    replaceDiagram({ nodes: [], edges: [] });
+    loadDiagram({ nodes: [], edges: [] });
     showToast('Canvas cleared');
   };
 

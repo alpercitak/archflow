@@ -2,12 +2,12 @@ import { useSetAtom } from 'jotai';
 import { LayoutTemplate } from 'lucide-react';
 import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
-import { replaceDiagramActionAtom } from '@/stores/diagram';
 import { DEFAULT_EDGES, DEFAULT_NODES } from '@/stores/diagram/constants';
+import { loadDiagramActionAtom } from '@/stores/simulation';
 import { showToastAtom } from '@/stores/toast';
 
 export default function LoadExample() {
-  const replaceDiagram = useSetAtom(replaceDiagramActionAtom);
+  const loadDiagram = useSetAtom(loadDiagramActionAtom);
   const showToast = useSetAtom(showToastAtom);
 
   const loadExample = () => {
@@ -15,7 +15,7 @@ export default function LoadExample() {
     if (!confirmed) {
       return;
     }
-    replaceDiagram({ nodes: DEFAULT_NODES, edges: DEFAULT_EDGES });
+    loadDiagram({ nodes: DEFAULT_NODES, edges: DEFAULT_EDGES });
     showToast('Example loaded');
   };
 

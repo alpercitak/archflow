@@ -1,6 +1,7 @@
 import { atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
-import { edgesAtom, nodesAtom } from '@/stores/diagram';
+import { edgesAtom, nodesAtom, replaceDiagramActionAtom } from '@/stores/diagram';
+import type { DiagramSnapshot } from '@/stores/diagram/index.types';
 import type { NodeHealth, SimEvent, SimSample } from '@/types';
 import { stepAutoFail } from '@/utils/auto-fail';
 import { effectiveHealth } from '@/utils/effective-health';
@@ -91,4 +92,22 @@ export const resetSimulationActionAtom = atom(null, (_, set) => {
   set(simOverloadAtom, new Map());
   set(simRecoverAtAtom, new Map());
   set(simEventsAtom, []);
+});
+
+// Loads a different diagram. Node ids repeat between diagrams, so no simulation state may carry over.
+export const loadDiagramActionAtom = atom(null, (_, set, diagram: DiagramSnapshot) => {
+  set(replaceDiagramActionAtom, diagram);
+  set(resetSimulationActionAtom);
+});
+
+// A removed node's id can be given to the next node added.
+export const forgetSimNodeActionAtom = atom(null, (_, set, nodeId: number) => {
+  const without = <T>(map: ReadonlyMap<number, T>) =>
+    map.has(nodeId) ? new Map([...map].filter(([id]) => id !== nodeId)) : map;
+  set(simHealthAtom, without);
+  set(simOverloadAtom, without);
+  set(simRecoverAtAtom, without);
+  set(simEventsAtom, (prev) =>
+    prev.some((event) => event.nodeId === nodeId) ? prev.filter((event) => event.nodeId !== nodeId) : prev,
+  );
 });

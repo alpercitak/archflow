@@ -10,7 +10,7 @@ import {
   selectedNodeIdAtom,
   setNodeSizeActionAtom,
 } from '@/stores/diagram';
-import { effectiveHealthAtom, simulationResultAtom } from '@/stores/simulation';
+import { effectiveHealthAtom, forgetSimNodeActionAtom, simulationResultAtom } from '@/stores/simulation';
 import type { DiagramNode, Port } from '@/types';
 import type { StartDrag } from '../../hooks/node-drag';
 import NodePort from '../node-port';
@@ -32,6 +32,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
   const health = useAtomValue(effectiveHealthAtom).get(node.id);
   const setNodeSize = useSetAtom(setNodeSizeActionAtom);
   const forgetNode = useSetAtom(forgetNodeActionAtom);
+  const forgetSimNode = useSetAtom(forgetSimNodeActionAtom);
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -46,8 +47,9 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
     return () => {
       observer.disconnect();
       forgetNode(node.id);
+      forgetSimNode(node.id);
     };
-  }, [node.id, setNodeSize, forgetNode]);
+  }, [node.id, setNodeSize, forgetNode, forgetSimNode]);
 
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) {
