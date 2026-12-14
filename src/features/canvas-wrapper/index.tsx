@@ -59,6 +59,7 @@ export default function CanvasWrapper() {
       ref={wrapperRef}
       className={clsx(styles['canvas-wrapper'], styles['canvas-wrapper--panning'])}
       style={gridStyle}
+      data-canvas-viewport
       onPointerDown={onPointerDown}
       onPointerDownCapture={onPointerDownCapture}
       onDragOver={(event) => event.preventDefault()}

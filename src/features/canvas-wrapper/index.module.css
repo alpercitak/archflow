@@ -1,7 +1,8 @@
 .canvas-wrapper {
   flex: 1;
   position: relative;
-  overflow: hidden;
+  /* Unlike hidden, never scrolls to a focused node, which would offset the canvas coordinates. */
+  overflow: clip;
   background: var(--bg);
   background-image: radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
   cursor: default;

@@ -10,8 +10,9 @@ import {
 import { forgetSimNodeActionAtom } from '@/stores/simulation';
 import type { DiagramNode } from '@/types';
 import type { StartDrag } from './node-drag';
+import { useNodeKeyboard } from './node-keyboard';
 
-/** Size reporting, selection, dragging and the context menu of one node on the canvas. */
+/** Size reporting, selection, dragging, keyboard handling and the context menu of one node on the canvas. */
 export const useNodeElement = (node: DiagramNode, startDrag: StartDrag) => {
   const [selectedNodeIds, setSelectedNodeIds] = useAtom(selectedNodeIdsAtom);
   const toggleSelection = useSetAtom(toggleNodeSelectionActionAtom);
@@ -20,6 +21,7 @@ export const useNodeElement = (node: DiagramNode, startDrag: StartDrag) => {
   const forgetNode = useSetAtom(forgetNodeActionAtom);
   const forgetSimNode = useSetAtom(forgetSimNodeActionAtom);
   const ref = useRef<HTMLDivElement>(null);
+  const { onFocus, onKeyDown } = useNodeKeyboard(node);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -60,5 +62,5 @@ export const useNodeElement = (node: DiagramNode, startDrag: StartDrag) => {
     setContextMenu({ x: event.clientX, y: event.clientY, nodeId: node.id });
   };
 
-  return { ref, selected: selectedNodeIds.has(node.id), onPointerDown, onContextMenu };
+  return { ref, selected: selectedNodeIds.has(node.id), onPointerDown, onContextMenu, onFocus, onKeyDown };
 };

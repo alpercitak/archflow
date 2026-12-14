@@ -9,7 +9,9 @@ const {
   duplicateNodesActionAtom,
   edgesAtom,
   moveNodesActionAtom,
+  nodeSizesAtom,
   nodesAtom,
+  nudgeNodesActionAtom,
   redoActionAtom,
   selectAllNodesActionAtom,
   selectedNodeIdAtom,
@@ -177,5 +179,33 @@ describe('edge actions', () => {
     expect(store.get(edgesAtom)).toHaveLength(DEFAULT_EDGES.length - 1);
     store.set(undoActionAtom);
     expect(store.get(edgesAtom)).toEqual(DEFAULT_EDGES);
+  });
+});
+
+describe('keyboard nudge', () => {
+  beforeEach(() => localStorage.clear());
+
+  test('moves a group with what lies inside it, as one undo step per key', () => {
+    const store = createStore();
+    const node = { type: 'service', label: '', meta: '', tag: '' } as const;
+    store.set(nodesAtom, [
+      { ...node, id: 1, type: 'group', x: 0, y: 0 },
+      { ...node, id: 2, x: 28, y: 28 },
+      { ...node, id: 3, x: 560, y: 0 },
+    ]);
+    store.set(
+      nodeSizesAtom,
+      new Map([
+        [1, { width: 280, height: 280 }],
+        [2, { width: 130, height: 60 }],
+        [3, { width: 130, height: 60 }],
+      ]),
+    );
+    store.set(selectedNodeIdAtom, 1);
+    store.set(nudgeNodesActionAtom, { x: 28, y: 0, historyKey: 'nudge:1' });
+    store.set(nudgeNodesActionAtom, { x: 28, y: 0, historyKey: 'nudge:1' });
+    expect(store.get(nodesAtom).map((n) => n.x)).toEqual([56, 84, 560]);
+    store.set(undoActionAtom);
+    expect(store.get(nodesAtom).map((n) => n.x)).toEqual([0, 28, 560]);
   });
 });

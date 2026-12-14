@@ -5,6 +5,7 @@ import { showToastAtom } from '@/stores/toast';
 import type { ConnectingState, DiagramEdge, DiagramNode, Port, Position } from '@/types';
 import { hasUniqueIds, isEdge, isNode } from '@/utils/diagram-guards';
 import { groupBounds } from '@/utils/group-bounds';
+import { groupContents } from '@/utils/group-contents';
 import { getRandomNodePosition } from '@/utils/node-position';
 import { getNodeTag } from '@/utils/node-tag';
 import { nodesInBox } from '@/utils/nodes-in-box';
@@ -205,6 +206,14 @@ export const moveNodesActionAtom = atom(
     set(nodesAtom, (current) => current.map((node) => ({ ...node, ...positions.get(node.id) })));
   },
 );
+
+// Moves the selection by an offset. As when dragging, groups carry whatever lies inside them.
+export const nudgeNodesActionAtom = atom(null, (get, set, { x, y, historyKey }: Position & { historyKey: string }) => {
+  const selected = get(selectedNodesAtom);
+  const carried = groupContents(get(nodesAtom), get(nodeSizesAtom), selected);
+  const positions = new Map([...selected, ...carried].map((node) => [node.id, { x: node.x + x, y: node.y + y }]));
+  set(moveNodesActionAtom, { positions, historyKey });
+});
 
 // Copies keep the connections among themselves, not those to the rest of the diagram.
 export const duplicateNodesActionAtom = atom(null, (get, set, nodeIds: ReadonlyArray<number>) => {

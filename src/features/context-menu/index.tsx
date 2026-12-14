@@ -27,6 +27,21 @@ export default function ContextMenu() {
     return () => observer.disconnect();
   }, [contextMenu]);
 
+  useLayoutEffect(() => {
+    const menu = ref.current;
+    const returnFocus = contextMenu?.returnFocus;
+    if (!menu || !returnFocus) {
+      return;
+    }
+    menu.querySelector('button')?.focus();
+    return () => {
+      // Left alone if focus has since moved elsewhere.
+      if (document.activeElement === document.body || menu.contains(document.activeElement)) {
+        returnFocus.focus();
+      }
+    };
+  }, [contextMenu]);
+
   if (!contextMenu) {
     return null;
   }

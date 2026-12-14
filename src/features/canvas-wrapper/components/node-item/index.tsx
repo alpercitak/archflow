@@ -25,7 +25,7 @@ interface NodeItemProps {
 const PORTS = ['top', 'right', 'bottom', 'left'] as const satisfies ReadonlyArray<Port>;
 
 function NodeItem({ node, startDrag }: NodeItemProps) {
-  const { ref, selected, onPointerDown, onContextMenu } = useNodeElement(node, startDrag);
+  const { ref, selected, onPointerDown, onContextMenu, onFocus, onKeyDown } = useNodeElement(node, startDrag);
   const pendingConnection = useAtomValue(pendingConnectionAtom);
   const simResult = useAtomValue(simulationResultAtom);
   const sim = simResult?.nodes.get(node.id);
@@ -45,7 +45,19 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
   const badge = nodeBadge({ ...node, replicas: (node.replicas ?? 1) + added }, failedInstances);
 
   return (
-    <div ref={ref} className={className} style={style} onPointerDown={onPointerDown} onContextMenu={onContextMenu}>
+    // biome-ignore lint/a11y/useSemanticElements: holds port divs and block content, which a button may not.
+    <div
+      ref={ref}
+      className={className}
+      style={style}
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      onPointerDown={onPointerDown}
+      onContextMenu={onContextMenu}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+    >
       {PORTS.map((port) => (
         <NodePort key={`${node.id}-${port}`} nodeId={node.id} port={port} active={connectingNode} />
       ))}

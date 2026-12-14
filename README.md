@@ -52,12 +52,21 @@ Every node type has default capacity and latency; override them per node in the 
 
 ## Shortcuts
 
+Nodes and group titles take keyboard focus, panning into view as they do. To connect two nodes, open the first one's menu, choose **Start connection**, then press Enter on the second.
+
 Scroll to pan the canvas; pinch or ⌘/Ctrl + scroll to zoom. On touch screens, drag to pan, pinch with two fingers to zoom, and tap a library item to add it.
 
 | Key                | Action                       |
 | ------------------ | ---------------------------- |
 | ⇧ / ⌘ + click      | Add or remove from selection |
 | ⇧ + drag           | Select the nodes in a box    |
+| Tab / ⇧ + Tab      | Focus the next node          |
+| Enter / Space      | Select, or connect to        |
+| ⇧ / ⌘ + Enter      | Add or remove from selection |
+| Arrows             | Move selected nodes          |
+| Alt + arrows       | Move by one pixel            |
+| ⇧ + arrows         | Resize a focused group       |
+| ⇧ + F10 / Menu     | Open the node's menu         |
 | ⌘/Ctrl + A         | Select all nodes             |
 | Delete / Backspace | Delete selected nodes        |
 | ⌘/Ctrl + D         | Duplicate selected nodes     |

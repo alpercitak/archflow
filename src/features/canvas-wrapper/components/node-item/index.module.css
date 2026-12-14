@@ -16,6 +16,10 @@
     0 0 0 3px rgba(79, 142, 247, 0.1),
     0 4px 20px rgba(0, 0, 0, 0.5);
 }
+.node-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
 .node-item__sim {
   position: absolute;
   top: -9px;
