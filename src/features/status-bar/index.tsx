@@ -42,8 +42,8 @@ export default function StatusBar() {
           <span>{`throughput ${Math.round(simResult.throughputRps)} rps`}</span>
           <span>{`dropped ${Math.round(simResult.droppedRps)} rps`}</span>
           {clientLatencies.length > 0 ? <span>{`latency ${Math.round(avgLatencyMs)} ms`}</span> : null}
-          {simResult.cycleNodeIds.length > 0 ? (
-            <span>{`${simResult.cycleNodeIds.length} in cycles skipped`}</span>
+          {simResult.ignoredEdgeIds.length > 0 ? (
+            <span>{`${simResult.ignoredEdgeIds.length} cycle edge${simResult.ignoredEdgeIds.length !== 1 ? 's' : ''} not simulated`}</span>
           ) : null}
         </>
       ) : null}

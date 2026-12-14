@@ -123,14 +123,24 @@ describe('simulate', () => {
     expect(result.nodes.get(3)?.inRps).toBe(100);
   });
 
-  test('cycles are reported and do not propagate', () => {
+  test('a reply edge is ignored and the request path still flows', () => {
     const result = simulate(
-      [node(1, 'client', { load: 100 }), node(2, 'service'), node(3, 'service')],
-      [edge(1, 1, 2), edge(2, 2, 3), edge(3, 3, 2)],
+      [node(3, 'db'), node(2, 'service'), node(1, 'client', { load: 100 })],
+      [edge(3, 3, 2), edge(1, 1, 2), edge(2, 2, 3)],
     );
-    expect(result.cycleNodeIds).toEqual([2, 3]);
-    expect(result.nodes.get(2)?.status).toBe('idle');
-    expect(result.edges.get(1)).toBe(0);
+    expect(result.ignoredEdgeIds).toEqual([3]);
+    expect(result.edges.get(3)).toBe(0);
+    expect(result.nodes.get(3)?.inRps).toBe(100);
+    expect(result.throughputRps).toBe(100);
+  });
+
+  test("a reply to a second client is ignored, not that client's request", () => {
+    const result = simulate(
+      [node(1, 'client', { load: 10 }), node(2, 'client', { load: 20 }), node(3, 'service')],
+      [edge(1, 1, 3), edge(2, 3, 2), edge(3, 2, 3)],
+    );
+    expect(result.ignoredEdgeIds).toEqual([2]);
+    expect(result.nodes.get(3)?.inRps).toBe(30);
   });
 
   test('client end-to-end latency sums queueing latency along the path', () => {

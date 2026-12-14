@@ -92,5 +92,5 @@ export interface SimResult {
   clientLatencyMs: Map<number, number>;
   throughputRps: number;
   droppedRps: number;
-  cycleNodeIds: Array<number>;
+  ignoredEdgeIds: Array<number>;
 }

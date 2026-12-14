@@ -8,6 +8,7 @@ import {
   WARN_UTILIZATION,
 } from '@/stores/simulation/constants';
 import type { DiagramEdge, DiagramNode, NodeHealth, NodeType, SimNodeResult, SimResult, SimStatus } from '@/types';
+import { findBackEdges } from '@/utils/find-back-edges';
 import { loadAt } from '@/utils/load-at';
 
 type SimNode = DiagramNode & { type: Exclude<NodeType, 'note'> };
@@ -47,6 +48,7 @@ const average = (values: Array<number>): number => values.reduce((sum, v) => sum
 /**
  * Pushes client request rates at time t (seconds) through the diagram in topological order and estimates latency and throughput.
  * Down nodes drop all inbound traffic. Load balancers and gateways route each request to one healthy target; other nodes call all their targets.
+ * Edges that close a cycle, such as a drawn reply, carry no traffic.
  * Queues are asynchronous: their consumers still receive load, but their latency and failures don't count against the client request.
  */
 export const simulate = (
@@ -63,14 +65,20 @@ export const simulate = (
     return from && to ? [{ edge, from, to }] : [];
   });
 
-  // Kahn's algorithm: nodes never reaching zero in-degree sit in or downstream of a cycle.
+  const ignored = findBackEdges(
+    active,
+    links.map(({ edge }) => edge),
+  );
+  const flowing = links.filter(({ edge }) => !ignored.has(edge.id));
+
+  // Kahn's algorithm: with the back edges gone, every node reaches zero in-degree.
   const indegree = new Map<number, number>();
-  for (const { to } of links) {
+  for (const { to } of flowing) {
     indegree.set(to.id, (indegree.get(to.id) ?? 0) + 1);
   }
   const sorted = active.filter((n) => !indegree.has(n.id));
   for (const node of sorted) {
-    for (const link of links) {
+    for (const link of flowing) {
       if (link.from !== node) {
         continue;
       }
@@ -81,10 +89,6 @@ export const simulate = (
       }
     }
   }
-  const ordered = new Set(sorted);
-  const flowing = links.filter((l) => ordered.has(l.from) && ordered.has(l.to));
-  const cycleNodeIds = active.filter((n) => !ordered.has(n)).map((n) => n.id);
-
   const inbound = new Map<number, number>();
   const edgeRps = new Map(links.map(({ edge }) => [edge.id, 0]));
   const results: Array<{ node: SimNode; result: SimNodeResult; targets: Array<Link>; served: number }> = [];
@@ -163,6 +167,6 @@ export const simulate = (
     clientLatencyMs,
     throughputRps,
     droppedRps,
-    cycleNodeIds,
+    ignoredEdgeIds: [...ignored],
   };
 };

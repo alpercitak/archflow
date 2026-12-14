@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { MouseEvent } from 'react';
 import { contextMenuAtom } from '@/stores/context-menu';
@@ -28,9 +29,10 @@ export default function EdgeItem({ edge }: Props) {
   const midX = (from.x + to.x) / 2;
   const midY = (from.y + to.y) / 2 - 8;
   const d = getCubicPath(from.x, from.y, to.x, to.y);
+  const ignored = simResult?.ignoredEdgeIds.includes(edge.id) ?? false;
   const rps = simResult?.edges.get(edge.id);
-  const labelText =
-    rps === undefined ? edge.label : edge.label ? `${edge.label} · ${Math.round(rps)} rps` : `${Math.round(rps)} rps`;
+  const traffic = ignored ? 'cycle, not simulated' : rps === undefined ? '' : `${Math.round(rps)} rps`;
+  const labelText = [edge.label, traffic].filter(Boolean).join(' · ');
 
   const openMenu = (event: MouseEvent) => {
     event.preventDefault();
@@ -39,7 +41,11 @@ export default function EdgeItem({ edge }: Props) {
 
   return (
     <g className={styles['edge-item']}>
-      <path className={styles['edge-item__path']} d={d} markerEnd="url(#arrowhead)" />
+      <path
+        className={clsx(styles['edge-item__path'], ignored && styles['edge-item__path--ignored'])}
+        d={d}
+        markerEnd="url(#arrowhead)"
+      />
       <path className={styles['edge-item__hit']} d={d} onContextMenu={openMenu} onDoubleClick={openMenu} />
       {labelText ? (
         <text className={styles['edge-item__label']} x={midX} y={midY} textAnchor="middle">

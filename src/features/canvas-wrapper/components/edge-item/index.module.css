@@ -6,6 +6,10 @@
   pointer-events: none;
   transition: stroke 0.15s;
 }
+.edge-item__path--ignored {
+  stroke-dasharray: 5 4;
+  opacity: 0.6;
+}
 .edge-item:hover .edge-item__path {
   stroke: var(--accent);
   stroke-width: 2;
