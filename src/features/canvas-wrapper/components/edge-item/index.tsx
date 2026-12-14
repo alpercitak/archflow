@@ -6,6 +6,7 @@ import { nodeByIdAtom, nodeSizesAtom } from '@/stores/diagram';
 import { simulationResultAtom } from '@/stores/simulation';
 import type { DiagramEdge } from '@/types';
 import { getCubicPath } from '@/utils/cubic-path';
+import { edgeText } from '@/utils/edge-text';
 import { getPortPosition } from '@/utils/port-position';
 import styles from './index.module.css';
 
@@ -32,7 +33,7 @@ export default function EdgeItem({ edge }: Props) {
   const ignored = simResult?.ignoredEdgeIds.includes(edge.id) ?? false;
   const rps = simResult?.edges.get(edge.id);
   const traffic = ignored ? 'cycle, not simulated' : rps === undefined ? '' : `${Math.round(rps)} rps`;
-  const labelText = [edge.label, traffic].filter(Boolean).join(' · ');
+  const labelText = [edgeText(edge), traffic].filter(Boolean).join(' · ');
 
   const openMenu = (event: MouseEvent) => {
     event.preventDefault();

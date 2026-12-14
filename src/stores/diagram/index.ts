@@ -217,6 +217,14 @@ export const updateEdgeLabelActionAtom = atom(
   },
 );
 
+export const updateEdgeShareActionAtom = atom(
+  null,
+  (_, set, { edgeId, sharePct, historyKey }: { edgeId: number; sharePct: number; historyKey?: string }) => {
+    set(checkpointActionAtom, historyKey);
+    set(edgesAtom, (prev) => prev.map((edge) => (edge.id === edgeId ? { ...edge, sharePct } : edge)));
+  },
+);
+
 export const deleteEdgeActionAtom = atom(null, (_, set, edgeId: number) => {
   set(checkpointActionAtom);
   set(edgesAtom, (prev) => prev.filter((edge) => edge.id !== edgeId));

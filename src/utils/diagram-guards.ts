@@ -8,6 +8,9 @@ export const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const isOptionalNumber = (value: unknown): boolean => value === undefined || Number.isFinite(value);
 
+const isOptionalPercent = (value: unknown): boolean =>
+  value === undefined || (Number.isFinite(value) && Number(value) >= 0 && Number(value) <= 100);
+
 const isOptionalReplicas = (value: unknown): boolean =>
   value === undefined || (Number.isInteger(value) && Number(value) >= 1);
 
@@ -48,6 +51,7 @@ export const isNode = (value: unknown): value is DiagramNode =>
   isOptionalNumber(value.load) &&
   isOptionalNumber(value.capacity) &&
   isOptionalReplicas(value.replicas) &&
+  isOptionalPercent(value.hitPct) &&
   isOptionalNumber(value.latencyMs) &&
   isOptionalProfile(value.profile) &&
   isOptionalFault(value.fault);
@@ -59,7 +63,8 @@ export const isEdge = (value: unknown): value is DiagramEdge =>
   Number.isFinite(value.to) &&
   typeof value.label === 'string' &&
   PORTS.includes(value.fromPort as Port) &&
-  PORTS.includes(value.toPort as Port);
+  PORTS.includes(value.toPort as Port) &&
+  isOptionalPercent(value.sharePct);
 
 export const hasUniqueIds = (items: Array<{ id: number }>): boolean =>
   new Set(items.map((item) => item.id)).size === items.length;

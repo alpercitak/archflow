@@ -38,6 +38,8 @@ export interface DiagramNode extends Position {
   capacity?: number;
   // Identical instances sharing the node's traffic; capacity is per instance. Absent means one.
   replicas?: number;
+  // Caches and CDNs: percent of requests answered without calling onward. Absent means 0.
+  hitPct?: number;
   latencyMs?: number;
   profile?: LoadProfile;
   fault?: NodeFault;
@@ -52,6 +54,8 @@ export type DiagramEdge = {
   to: number;
   fromPort: Port;
   toPort: Port;
+  // Percent of the source's requests sent here; a relative weight on load balancers and gateways. Absent means 100.
+  sharePct?: number;
 };
 
 export type ConnectingState = {

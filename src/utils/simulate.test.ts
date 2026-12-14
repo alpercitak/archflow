@@ -288,3 +288,50 @@ describe('replicas', () => {
     expect(run(2).nodes.get(2)?.utilization).toBeCloseTo(500 / 600);
   });
 });
+
+describe('traffic share and hit ratio', () => {
+  const shared = (e: DiagramEdge, sharePct: number): DiagramEdge => ({ ...e, sharePct });
+  const client = node(1, 'client', { load: 100 });
+
+  test('a service calls a target only for its share of requests', () => {
+    const result = simulate(
+      [client, node(2, 'service'), node(3, 'cache', { latencyMs: 1 }), node(4, 'db', { latencyMs: 10 })],
+      [edge(1, 1, 2), edge(2, 2, 3), shared(edge(3, 2, 4), 20)],
+    );
+    expect(result.edges.get(2)).toBe(100);
+    expect(result.edges.get(3)).toBe(20);
+  });
+
+  test('a failed target only loses the requests that call it', () => {
+    const result = simulate(
+      [client, node(2, 'service'), node(3, 'db')],
+      [edge(1, 1, 2), shared(edge(2, 2, 3), 20)],
+      0,
+      new Map([[3, 'down']]),
+    );
+    expect(result.throughputRps).toBeCloseTo(80);
+  });
+
+  test('a load balancer splits by weight', () => {
+    const result = simulate(
+      [client, node(2, 'lb'), node(3, 'service'), node(4, 'service')],
+      [edge(1, 1, 2), shared(edge(2, 2, 3), 75), shared(edge(3, 2, 4), 25)],
+    );
+    expect(result.edges.get(2)).toBe(75);
+    expect(result.edges.get(3)).toBe(25);
+  });
+
+  test('cache hits are not sent onward, and only misses depend on the origin', () => {
+    const nodes = [client, node(2, 'cdn', { hitPct: 90 }), node(3, 'service')];
+    const edges = [edge(1, 1, 2), edge(2, 2, 3)];
+    expect(simulate(nodes, edges).edges.get(2)).toBeCloseTo(10);
+    expect(simulate(nodes, edges, 0, new Map([[3, 'down']])).throughputRps).toBeCloseTo(90);
+  });
+
+  test('a zero share sends nothing', () => {
+    const result = simulate([client, node(2, 'service')], [shared(edge(1, 1, 2), 0)]);
+    expect(result.edges.get(1)).toBe(0);
+    expect(result.throughputRps).toBe(0);
+    expect(result.droppedRps).toBe(0);
+  });
+});

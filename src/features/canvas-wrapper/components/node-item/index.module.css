@@ -102,7 +102,8 @@
   color: var(--text3);
   line-height: 1.6;
 }
-.node-item__replicas {
+.node-item__badge {
+  white-space: nowrap;
   margin-left: auto;
   font-family: var(--mono);
   font-size: 10px;

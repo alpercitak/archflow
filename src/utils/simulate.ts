@@ -1,5 +1,6 @@
 import {
   ASYNC_TYPES,
+  CACHING_TYPES,
   DEGRADED_CAPACITY_FACTOR,
   DEGRADED_LATENCY_FACTOR,
   MAX_QUEUE_FACTOR,
@@ -8,6 +9,7 @@ import {
   WARN_UTILIZATION,
 } from '@/stores/simulation/constants';
 import type { DiagramEdge, DiagramNode, NodeHealth, NodeType, SimNodeResult, SimResult, SimStatus } from '@/types';
+import { expectedSlowest } from '@/utils/expected-slowest';
 import { findBackEdges } from '@/utils/find-back-edges';
 import { loadAt } from '@/utils/load-at';
 
@@ -43,11 +45,24 @@ const statusOf = (inRps: number, utilization: number): SimStatus => {
 const queueFactor = (utilization: number): number =>
   utilization >= 1 ? MAX_QUEUE_FACTOR : Math.min(1 / (1 - utilization), MAX_QUEUE_FACTOR);
 
-const average = (values: Array<number>): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+const shareOf = ({ edge }: Link): number => (edge.sharePct ?? 100) / 100;
+
+/** The fraction of requests each outgoing link carries. Routing nodes split by weight; others call each link's share. */
+const callsOf = (node: SimNode, outs: Array<Link>, health: ReadonlyMap<number, NodeHealth>) => {
+  const used = outs.filter((l) => shareOf(l) > 0);
+  if (!ROUTING_TYPES.has(node.type)) {
+    return used.map((link) => ({ link, p: shareOf(link) }));
+  }
+  const live = used.filter((l) => health.get(l.to.id) !== 'down');
+  const targets = live.length > 0 ? live : used;
+  const totalShare = targets.reduce((sum, l) => sum + shareOf(l), 0);
+  return targets.map((link) => ({ link, p: shareOf(link) / totalShare }));
+};
 
 /**
  * Pushes client request rates at time t (seconds) through the diagram in topological order and estimates latency and throughput.
- * Down nodes drop all inbound traffic. Load balancers and gateways route each request to one healthy target; other nodes call all their targets.
+ * Down nodes drop all inbound traffic. Load balancers and gateways route each request to one healthy target, weighted by share; other nodes call each target
+ * for its share of requests. Cache and CDN hits are answered without calling onward.
  * Edges that close a cycle, such as a drawn reply, carry no traffic.
  * Queues are asynchronous: their consumers still receive load, but their latency and failures don't count against the client request.
  */
@@ -91,7 +106,13 @@ export const simulate = (
   }
   const inbound = new Map<number, number>();
   const edgeRps = new Map(links.map(({ edge }) => [edge.id, 0]));
-  const results: Array<{ node: SimNode; result: SimNodeResult; targets: Array<Link>; served: number }> = [];
+  const results: Array<{
+    node: SimNode;
+    result: SimNodeResult;
+    calls: ReturnType<typeof callsOf>;
+    missRate: number;
+    served: number;
+  }> = [];
   for (const node of sorted) {
     const nodeHealth = health.get(node.id);
     const down = nodeHealth === 'down';
@@ -101,12 +122,14 @@ export const simulate = (
     const processed = down ? 0 : Math.min(inRps, capacity);
     const served = down ? 0 : inRps === 0 ? 1 : processed / inRps;
 
-    const outs = flowing.filter((l) => l.from === node);
-    const routing = ROUTING_TYPES.has(node.type);
-    const liveOuts = outs.filter((l) => health.get(l.to.id) !== 'down');
-    const targets = routing && liveOuts.length > 0 ? liveOuts : outs;
-    for (const link of outs) {
-      const rps = !targets.includes(link) ? 0 : routing ? processed / targets.length : processed;
+    const calls = callsOf(
+      node,
+      flowing.filter((l) => l.from === node),
+      health,
+    );
+    const missRate = CACHING_TYPES.has(node.type) ? 1 - (node.hitPct ?? 0) / 100 : 1;
+    for (const { link, p } of calls) {
+      const rps = processed * missRate * p;
       edgeRps.set(link.edge.id, rps);
       inbound.set(link.to.id, (inbound.get(link.to.id) ?? 0) + rps);
     }
@@ -114,7 +137,8 @@ export const simulate = (
     const utilization = down || inRps === 0 || capacity === Number.POSITIVE_INFINITY ? 0 : inRps / capacity;
     results.push({
       node,
-      targets,
+      calls,
+      missRate,
       served,
       result: down
         ? { inRps, utilization: 0, status: 'down', latencyMs: 0 }
@@ -129,21 +153,32 @@ export const simulate = (
 
   const expected = new Map<number, number>();
   const success = new Map<number, number>();
-  for (const { node, result, targets, served } of results.toReversed()) {
-    const latencies = targets.map((l) => expected.get(l.to.id) ?? 0);
-    const successes = targets.map((l) => success.get(l.to.id) ?? 0);
+  for (const { node, result, calls, missRate, served } of results.toReversed()) {
+    const downstream = calls.map(({ link, p }) => ({
+      p,
+      ms: expected.get(link.to.id) ?? 0,
+      ok: success.get(link.to.id) ?? 0,
+    }));
     const routing = ROUTING_TYPES.has(node.type);
-    const detached = targets.length === 0 || ASYNC_TYPES.has(node.type);
-    const downstreamMs = detached ? 0 : routing ? average(latencies) : Math.max(...latencies);
-    const reach = detached ? 1 : routing ? average(successes) : successes.reduce((product, s) => product * s, 1);
-    expected.set(node.id, result.latencyMs + downstreamMs);
-    success.set(node.id, served * reach);
+    const detached = downstream.length === 0 || ASYNC_TYPES.has(node.type);
+    const downstreamMs = detached
+      ? 0
+      : routing
+        ? downstream.reduce((sum, c) => sum + c.p * c.ms, 0)
+        : expectedSlowest(downstream);
+    const reach = detached
+      ? 1
+      : routing
+        ? downstream.reduce((sum, c) => sum + c.p * c.ok, 0)
+        : downstream.reduce((product, c) => product * (1 - c.p + c.p * c.ok), 1);
+    expected.set(node.id, result.latencyMs + missRate * downstreamMs);
+    success.set(node.id, served * (1 - missRate + missRate * reach));
   }
 
   let loadRps = 0;
   let throughputRps = 0;
-  for (const { node, result, targets } of results) {
-    if (node.type === 'client' && targets.length > 0) {
+  for (const { node, result, calls } of results) {
+    if (node.type === 'client' && calls.length > 0) {
       loadRps += result.inRps;
       throughputRps += result.inRps * (success.get(node.id) ?? 0);
     }

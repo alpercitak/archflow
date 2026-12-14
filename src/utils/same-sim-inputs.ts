@@ -7,6 +7,7 @@ const SIM_FIELDS = [
   'load',
   'capacity',
   'replicas',
+  'hitPct',
   'latencyMs',
   'profile',
   'fault',

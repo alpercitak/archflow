@@ -1,10 +1,10 @@
 import { useSetAtom } from 'jotai';
 import type { ChangeEvent } from 'react';
+import DraftNumberInput from '@/components/ui/draft-number-input';
 import { useEditHistoryKey } from '@/hooks/edit-history-key';
 import { updateNodeActionAtom } from '@/stores/diagram';
 import { SIM_FAULT_DEFAULTS } from '@/stores/simulation/constants';
 import type { DiagramNode, NodeFault, NodeHealth } from '@/types';
-import DraftNumberInput from '../draft-number-input';
 import inputStyles from '../input-field/index.module.css';
 import styles from './index.module.css';
 

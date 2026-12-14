@@ -84,6 +84,13 @@ describe('isNode', () => {
     }
   });
 
+  test('keeps hit ratio and share between 0 and 100', () => {
+    expect(isNode({ ...node, hitPct: 80 })).toBe(true);
+    expect(isNode({ ...node, hitPct: 101 })).toBe(false);
+    expect(isEdge({ ...edge, sharePct: 0 })).toBe(true);
+    expect(isEdge({ ...edge, sharePct: -1 })).toBe(false);
+  });
+
   test('rejects an infinite capacity', () => {
     expect(isNode({ ...node, capacity: Number.POSITIVE_INFINITY })).toBe(false);
   });

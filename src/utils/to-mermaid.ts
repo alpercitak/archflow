@@ -1,5 +1,6 @@
 import type { DiagramEdge, DiagramNode, NodeType } from '@/types';
-import { replicaSuffix } from '@/utils/replica-suffix';
+import { edgeText } from '@/utils/edge-text';
+import { nodeBadge } from '@/utils/node-badge';
 
 const SHAPES: Record<Exclude<NodeType, 'note'>, readonly [open: string, close: string]> = {
   cache: ['((', '))'],
@@ -20,13 +21,14 @@ const escapeText = (text: string): string => text.replace(/\r?\n/g, ' ').replace
 
 const toNodeLine = (node: ShapedNode): string => {
   const [open, close] = SHAPES[node.type];
-  const label = escapeText([node.label, replicaSuffix(node)].filter(Boolean).join(' '));
+  const label = escapeText([node.label, nodeBadge(node)].filter(Boolean).join(' '));
   const text = node.meta ? `${label}<br/>${escapeText(node.meta)}` : label;
   return `n${node.id}${open}"${text}"${close}`;
 };
 
 const toEdgeLine = (edge: DiagramEdge): string => {
-  const arrow = edge.label ? `-->|"${escapeText(edge.label)}"|` : '-->';
+  const text = edgeText(edge);
+  const arrow = text ? `-->|"${escapeText(text)}"|` : '-->';
   return `n${edge.from} ${arrow} n${edge.to}`;
 };
 

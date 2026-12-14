@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import NodeActions from '@/components/app/node-actions';
 import { edgesAtom, nodesAtom, selectedNodeIdAtom } from '@/stores/diagram';
 import { effectiveHealthAtom, simulationResultAtom } from '@/stores/simulation';
-import { SIM_DEFAULTS } from '@/stores/simulation/constants';
+import { CACHING_TYPES, SIM_DEFAULTS } from '@/stores/simulation/constants';
 import FaultFields from './components/fault-fields';
 import InputField from './components/input-field';
 import NumberField from './components/number-field';
@@ -68,6 +68,9 @@ export default function NodeInspector() {
               placeholder={SIM_DEFAULTS[selectedNode.type].capacity}
             />
             <NumberField node={selectedNode} label="Instances" field="replicas" placeholder={1} count />
+            {CACHING_TYPES.has(selectedNode.type) ? (
+              <NumberField node={selectedNode} label="Hit ratio %" field="hitPct" placeholder={0} max={100} />
+            ) : null}
             <NumberField
               node={selectedNode}
               label="Latency ms"

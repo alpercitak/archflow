@@ -11,7 +11,7 @@ Archflow is a lightweight architecture canvas for sketching systems the way team
 ## Features
 
 - Drag (or click) clients, gateways, load balancers, services, databases, caches, queues, storage and external APIs from the library onto a pannable, zoomable canvas
-- Connect ports to draw flows; right-click or double-click a flow to label or delete it
+- Connect ports to draw flows; right-click or double-click a flow to label it, set its traffic share or delete it
 - Edit a node's label, sublabel and protocol in the inspector
 - Import and export JSON or YAML, export SVG or Mermaid
 - Autosaves the diagram in your browser; **Example** restores the sample architecture
@@ -21,6 +21,8 @@ Archflow is a lightweight architecture canvas for sketching systems the way team
 Toggle **Simulate** to push traffic through the diagram:
 
 - Clients generate load (req/s); traffic follows edges. Load balancers and gateways route each request to one healthy target; other nodes call all their targets
+- Each connection has a traffic share (default 100%): a service calls that target for that share of its requests, and load balancers and gateways use it as a relative weight. For cache-aside, set the database connection to the miss rate
+- Caches and CDNs have a **Hit ratio**: hits are answered there, and only misses travel on
 - Each node handles up to its capacity; the excess is dropped
 - Latency grows with utilization (queueing), and each client gets an expected end-to-end latency
 - Nodes turn green, amber (≥70%) or red (overloaded); edges show their req/s; the status bar shows throughput, dropped traffic and average latency

@@ -12,7 +12,7 @@ import {
 } from '@/stores/diagram';
 import { effectiveHealthAtom, forgetSimNodeActionAtom, simulationResultAtom } from '@/stores/simulation';
 import type { DiagramNode, Port } from '@/types';
-import { replicaSuffix } from '@/utils/replica-suffix';
+import { nodeBadge } from '@/utils/node-badge';
 import type { StartDrag } from '../../hooks/node-drag';
 import NodePort from '../node-port';
 import styles from './index.module.css';
@@ -75,7 +75,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
     health === 'degraded' && styles['node-item--degraded'],
   );
   const style = { left: node.x, top: node.y };
-  const replicas = replicaSuffix(node);
+  const badge = nodeBadge(node);
 
   return (
     <div ref={ref} className={className} style={style} onPointerDown={handlePointerDown} onContextMenu={onContextMenu}>
@@ -94,7 +94,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
       <div className={styles['node-item__header']}>
         <NodeIcon type={node.type} />
         <div className={styles['node-item__header-title']}>{node.label}</div>
-        {replicas ? <span className={styles['node-item__replicas']}>{replicas}</span> : null}
+        {badge ? <span className={styles['node-item__badge']}>{badge}</span> : null}
       </div>
       <div className={styles['node-item__body']}>
         <div className={styles['node-item__body-meta']}>{node.meta}</div>

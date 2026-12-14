@@ -2,11 +2,17 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { X } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import Button from '@/components/ui/button';
+import DraftNumberInput from '@/components/ui/draft-number-input';
 import Icon from '@/components/ui/icon';
 import Input from '@/components/ui/input';
 import { useEditHistoryKey } from '@/hooks/edit-history-key';
 import { contextMenuAtom } from '@/stores/context-menu';
-import { deleteEdgeActionAtom, edgesAtom, updateEdgeLabelActionAtom } from '@/stores/diagram';
+import {
+  deleteEdgeActionAtom,
+  edgesAtom,
+  updateEdgeLabelActionAtom,
+  updateEdgeShareActionAtom,
+} from '@/stores/diagram';
 import styles from './index.module.css';
 
 interface Props {
@@ -17,6 +23,7 @@ export default function EdgeActions({ edgeId }: Props) {
   const edge = useAtomValue(edgesAtom).find((e) => e.id === edgeId);
   const updateLabel = useSetAtom(updateEdgeLabelActionAtom);
   const deleteEdge = useSetAtom(deleteEdgeActionAtom);
+  const updateShare = useSetAtom(updateEdgeShareActionAtom);
   const setContextMenu = useSetAtom(contextMenuAtom);
   const { historyKey, onFocus } = useEditHistoryKey();
 
@@ -41,6 +48,16 @@ export default function EdgeActions({ edgeId }: Props) {
           onFocus={onFocus}
           onKeyDown={onKeyDown}
           onChange={(event) => updateLabel({ edgeId, label: event.target.value, historyKey: historyKey.current })}
+        />
+      </div>
+      <div className={styles['edge-actions__share']} onKeyDown={onKeyDown}>
+        <span>Share %</span>
+        <DraftNumberInput
+          aria-label="Traffic share percent"
+          value={edge.sharePct ?? 100}
+          max={100}
+          onFocus={onFocus}
+          onCommit={(sharePct) => updateShare({ edgeId, sharePct, historyKey: historyKey.current })}
         />
       </div>
       <div className={styles['edge-actions__divider']} />
