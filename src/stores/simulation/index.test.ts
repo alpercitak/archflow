@@ -3,17 +3,20 @@ import { DEFAULT_EDGES, DEFAULT_NODES } from '@/stores/diagram/constants';
 import { describe, expect, test } from 'bun:test';
 
 const {
+  capacityReportAtom,
+  failInstanceActionAtom,
   forgetSimNodeActionAtom,
   loadDiagramActionAtom,
   setNodeHealthActionAtom,
   simBreakersAtom,
   simEventsAtom,
+  simFailedInstancesAtom,
   simHealthAtom,
   simulationEnabledAtom,
   simulationResultAtom,
   tickSimulationActionAtom,
 } = await import('.');
-const { edgesAtom } = await import('@/stores/diagram');
+const { edgesAtom, nodesAtom } = await import('@/stores/diagram');
 
 const failedStore = () => {
   const store = createStore();
@@ -53,5 +56,40 @@ describe('circuit breakers while playing', () => {
     expect(store.get(simulationResultAtom)?.edges.get(open[0] ?? 0)).toBe(0);
     store.set(loadDiagramActionAtom, { nodes: DEFAULT_NODES, edges: DEFAULT_EDGES });
     expect(store.get(simBreakersAtom).size).toBe(0);
+  });
+});
+
+describe('failing single instances', () => {
+  const replicatedStore = () => {
+    const store = createStore();
+    store.set(
+      nodesAtom,
+      DEFAULT_NODES.map((node) => (node.id === 6 ? { ...node, replicas: 3 } : node)),
+    );
+    store.set(simulationEnabledAtom, true);
+    return store;
+  };
+  const demandOf = (store: ReturnType<typeof createStore>) =>
+    store.get(capacityReportAtom)?.nodes.find((node) => node.nodeId === 6);
+
+  test('takes capacity away one instance at a time, keeping the last', () => {
+    const store = replicatedStore();
+    const before = demandOf(store)?.utilization ?? 0;
+    for (let i = 0; i < 3; i++) {
+      store.set(failInstanceActionAtom, 6);
+    }
+    expect(demandOf(store)?.instances).toBe(1);
+    expect(demandOf(store)?.utilization).toBeCloseTo(before * 3);
+    expect(store.get(simHealthAtom).has(6)).toBe(false);
+    expect(store.get(simEventsAtom)).toEqual([{ t: 0, nodeId: 6, health: 'instance-down', instancesDown: 2 }]);
+  });
+
+  test('recovering the node brings them back', () => {
+    const store = replicatedStore();
+    store.set(failInstanceActionAtom, 6);
+    store.set(setNodeHealthActionAtom, { nodeId: 6, health: null });
+    expect(store.get(simFailedInstancesAtom).size).toBe(0);
+    expect(demandOf(store)?.instances).toBe(3);
+    expect(store.get(simEventsAtom).at(-1)?.health).toBe('recovered');
   });
 });

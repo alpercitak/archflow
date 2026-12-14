@@ -114,7 +114,9 @@ export interface SimSample {
 export interface SimEvent {
   t: number;
   nodeId: number;
-  health: NodeHealth | 'recovered';
+  health: NodeHealth | 'recovered' | 'instance-down';
+  // How many of the node's instances are failed, on 'instance-down' events.
+  instancesDown?: number;
 }
 
 export interface SimResult {

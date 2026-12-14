@@ -62,7 +62,14 @@ export default function SimTimeline() {
 
   const labeledEvents = events.flatMap((event) => {
     const label = nodes.find((node) => node.id === event.nodeId)?.label;
-    return label ? [{ event, label: `${event.t.toFixed(1)}s ${label} ${event.health}` }] : [];
+    if (!label) {
+      return [];
+    }
+    const what =
+      event.health === 'instance-down'
+        ? `${event.instancesDown} ${event.instancesDown === 1 ? 'instance' : 'instances'} down`
+        : event.health;
+    return [{ event, label: `${event.t.toFixed(1)}s ${label} ${what}` }];
   });
   const markers = labeledEvents.filter(({ event }) => event.t >= firstT && event.t <= lastT);
   const recentEvents = labeledEvents.slice(-3);

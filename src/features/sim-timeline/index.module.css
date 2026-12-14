@@ -78,13 +78,15 @@
   white-space: nowrap;
 }
 .sim-timeline__marker--down,
+.sim-timeline__marker--instance-down,
 .sim-timeline__marker--degraded,
 .sim-timeline__marker--recovered {
   fill: none;
   stroke-width: 1px;
   stroke-dasharray: 3 2;
 }
-.sim-timeline__marker--down {
+.sim-timeline__marker--down,
+.sim-timeline__marker--instance-down {
   stroke: var(--red);
 }
 .sim-timeline__marker--degraded {
@@ -93,7 +95,8 @@
 .sim-timeline__marker--recovered {
   stroke: var(--green);
 }
-.sim-timeline__event--down {
+.sim-timeline__event--down,
+.sim-timeline__event--instance-down {
   color: var(--red);
 }
 .sim-timeline__event--degraded {

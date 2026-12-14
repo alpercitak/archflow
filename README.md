@@ -45,7 +45,7 @@ Toggle **Simulate** to push traffic through the diagram:
   - **Retry storm**: a 10% overload that retries on two hops turn into an outage. It turns Auto-fail off; set the retries to 0 to compare
   - **Bad instance**: one of two instances behind a load balancer is too slow to answer in time. Circuit breakers take success from about half to about 90%
 
-Every node type has default capacity and latency; override them per node in the inspector. Set **Instances** to run several copies of a node: capacity is per instance, and failing or degrading applies to all of them.
+Every node type has default capacity and latency; override them per node in the inspector. Set **Instances** to run several copies of a node: capacity is per instance. While simulating, **Fail one instance** takes them out one at a time, leaving the rest to carry the load; **Fail node**, **Degrade node** and scripted faults apply to all of them.
 
 ## Shortcuts
 

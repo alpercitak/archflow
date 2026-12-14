@@ -4,8 +4,14 @@ import { Circle, Diamond } from 'lucide-react';
 import { useMemo } from 'react';
 import NodeActions from '@/components/app/node-actions';
 import { edgesAtom, nodesAtom, selectedNodeIdAtom } from '@/stores/diagram';
-import { capacityReportAtom, effectiveHealthAtom, simulationResultAtom } from '@/stores/simulation';
+import {
+  capacityReportAtom,
+  effectiveHealthAtom,
+  failedInstancesAtom,
+  simulationResultAtom,
+} from '@/stores/simulation';
 import { CACHING_TYPES, SIM_DEFAULTS } from '@/stores/simulation/constants';
+import { runningInstances } from '@/utils/running-instances';
 import CapacityReport from './components/capacity-report';
 import FaultFields from './components/fault-fields';
 import InputField from './components/input-field';
@@ -20,6 +26,7 @@ export default function NodeInspector() {
   const simResult = useAtomValue(simulationResultAtom);
   const health = useAtomValue(effectiveHealthAtom);
   const report = useAtomValue(capacityReportAtom);
+  const failedInstances = useAtomValue(failedInstancesAtom);
 
   const selectedNode = useMemo(() => nodes.find((node) => node.id === selectedNodeId) ?? null, [nodes, selectedNodeId]);
 
@@ -47,6 +54,7 @@ export default function NodeInspector() {
 
   const sim = simResult?.nodes.get(selectedNode.id);
   const nodeHealth = health.get(selectedNode.id);
+  const failed = failedInstances.get(selectedNode.id);
 
   return (
     <div className={styles['node-inspector']}>
@@ -120,6 +128,14 @@ export default function NodeInspector() {
           <div className={styles['node-inspector__property']}>
             <span className={styles['node-inspector__property-label']}>health</span>
             <span className={styles['node-inspector__property-value']}>{nodeHealth}</span>
+          </div>
+        ) : null}
+        {failed ? (
+          <div className={styles['node-inspector__property']}>
+            <span className={styles['node-inspector__property-label']}>instances up</span>
+            <span className={styles['node-inspector__property-value']}>
+              {`${runningInstances(selectedNode, failed)} of ${selectedNode.replicas ?? 1}`}
+            </span>
           </div>
         ) : null}
         <div className={styles['node-inspector__property']}>

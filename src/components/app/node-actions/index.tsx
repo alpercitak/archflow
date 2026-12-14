@@ -1,9 +1,16 @@
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowRightFromLine, Copy, Gauge, Power, RotateCcw, X } from 'lucide-react';
+import { ArrowRightFromLine, Copy, Gauge, Power, PowerOff, RotateCcw, X } from 'lucide-react';
 import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import { deleteNodeActionAtom, duplicateNodeActionAtom, nodesAtom, startConnectingActionAtom } from '@/stores/diagram';
-import { setNodeHealthActionAtom, simHealthAtom, simulationEnabledAtom } from '@/stores/simulation';
+import {
+  failInstanceActionAtom,
+  setNodeHealthActionAtom,
+  simFailedInstancesAtom,
+  simHealthAtom,
+  simulationEnabledAtom,
+} from '@/stores/simulation';
+import { runningInstances } from '@/utils/running-instances';
 import styles from './index.module.css';
 
 interface Props {
@@ -15,9 +22,11 @@ export default function NodeActions({ nodeId }: Props) {
   const startConnecting = useSetAtom(startConnectingActionAtom);
   const deleteNode = useSetAtom(deleteNodeActionAtom);
   const simulating = useAtomValue(simulationEnabledAtom);
-  const nodeType = useAtomValue(nodesAtom).find((node) => node.id === nodeId)?.type;
+  const node = useAtomValue(nodesAtom).find((n) => n.id === nodeId);
   const health = useAtomValue(simHealthAtom).get(nodeId);
   const setNodeHealth = useSetAtom(setNodeHealthActionAtom);
+  const failedInstances = useAtomValue(simFailedInstancesAtom).get(nodeId) ?? 0;
+  const failInstance = useSetAtom(failInstanceActionAtom);
 
   return (
     <div>
@@ -29,39 +38,33 @@ export default function NodeActions({ nodeId }: Props) {
         <Icon icon={ArrowRightFromLine} />
         Start connection
       </Button>
-      {simulating && nodeType !== 'note' ? (
+      {simulating && node && node.type !== 'note' ? (
         <>
           <div className={styles['node-actions__divider']} />
-          {health === undefined ? (
-            <>
-              <Button onClick={() => setNodeHealth({ nodeId, health: 'down' })}>
-                <Icon icon={Power} />
-                Fail node
-              </Button>
-              <Button onClick={() => setNodeHealth({ nodeId, health: 'degraded' })}>
-                <Icon icon={Gauge} />
-                Degrade node
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button onClick={() => setNodeHealth({ nodeId, health: null })}>
-                <Icon icon={RotateCcw} />
-                Recover node
-              </Button>
-              {health === 'down' ? (
-                <Button onClick={() => setNodeHealth({ nodeId, health: 'degraded' })}>
-                  <Icon icon={Gauge} />
-                  Degrade node
-                </Button>
-              ) : (
-                <Button onClick={() => setNodeHealth({ nodeId, health: 'down' })}>
-                  <Icon icon={Power} />
-                  Fail node
-                </Button>
-              )}
-            </>
-          )}
+          {health !== 'down' && node.type !== 'client' && runningInstances(node, failedInstances) > 1 ? (
+            <Button onClick={() => failInstance(nodeId)}>
+              <Icon icon={PowerOff} />
+              Fail one instance
+            </Button>
+          ) : null}
+          {health !== 'down' ? (
+            <Button onClick={() => setNodeHealth({ nodeId, health: 'down' })}>
+              <Icon icon={Power} />
+              Fail node
+            </Button>
+          ) : null}
+          {health !== 'degraded' ? (
+            <Button onClick={() => setNodeHealth({ nodeId, health: 'degraded' })}>
+              <Icon icon={Gauge} />
+              Degrade node
+            </Button>
+          ) : null}
+          {health !== undefined || failedInstances > 0 ? (
+            <Button onClick={() => setNodeHealth({ nodeId, health: null })}>
+              <Icon icon={RotateCcw} />
+              Recover node
+            </Button>
+          ) : null}
         </>
       ) : null}
       <div className={styles['node-actions__divider']} />

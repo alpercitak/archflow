@@ -10,7 +10,12 @@ import {
   selectedNodeIdAtom,
   setNodeSizeActionAtom,
 } from '@/stores/diagram';
-import { effectiveHealthAtom, forgetSimNodeActionAtom, simulationResultAtom } from '@/stores/simulation';
+import {
+  effectiveHealthAtom,
+  failedInstancesAtom,
+  forgetSimNodeActionAtom,
+  simulationResultAtom,
+} from '@/stores/simulation';
 import type { DiagramNode, Port } from '@/types';
 import { nodeBadge } from '@/utils/node-badge';
 import type { StartDrag } from '../../hooks/node-drag';
@@ -31,6 +36,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
   const simResult = useAtomValue(simulationResultAtom);
   const sim = simResult?.nodes.get(node.id);
   const health = useAtomValue(effectiveHealthAtom).get(node.id);
+  const failedInstances = useAtomValue(failedInstancesAtom).get(node.id);
   const setNodeSize = useSetAtom(setNodeSizeActionAtom);
   const forgetNode = useSetAtom(forgetNodeActionAtom);
   const forgetSimNode = useSetAtom(forgetSimNodeActionAtom);
@@ -75,7 +81,7 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
     health === 'degraded' && styles['node-item--degraded'],
   );
   const style = { left: node.x, top: node.y };
-  const badge = nodeBadge(node);
+  const badge = nodeBadge(node, failedInstances);
 
   return (
     <div ref={ref} className={className} style={style} onPointerDown={handlePointerDown} onContextMenu={onContextMenu}>
