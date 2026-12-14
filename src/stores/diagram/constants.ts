@@ -21,9 +21,9 @@ const e = (id: number, from: number, fromPort: Port, to: number, toPort: Port): 
 });
 
 export const DEFAULT_EDGES: Array<DiagramEdge> = [
-  e(1, 1, 'right', 4, 'left'), // Web Client → API Gateway
+  e(1, 1, 'right', 3, 'left'), // Web Client → CDN
   e(2, 2, 'right', 4, 'left'), // Mobile App → API Gateway
-  e(3, 3, 'bottom', 4, 'top'), // CDN → API Gateway
+  e(3, 3, 'bottom', 4, 'top'), // CDN → API Gateway (cache misses)
   e(4, 4, 'right', 5, 'left'), // API Gateway → Load Balancer
   e(5, 5, 'right', 6, 'left'), // LB → Auth Service
   e(6, 5, 'right', 7, 'left'), // LB → User Service
@@ -38,7 +38,7 @@ export const DEFAULT_EDGES: Array<DiagramEdge> = [
 export const DEFAULT_NODES: Array<DiagramNode> = [
   n(1, 'client', 'Web Client', 'Browser / SPA', 40, 200),
   n(2, 'client', 'Mobile App', 'iOS / Android', 40, 340),
-  n(3, 'cdn', 'CDN', 'Edge cache', 40, 80),
+  { ...n(3, 'cdn', 'CDN', 'Edge cache', 240, 90), hitPct: 80 },
   n(4, 'gateway', 'API Gateway', 'Auth / Rate Limit', 240, 260),
   n(5, 'lb', 'Load Balancer', 'Round-robin', 430, 260),
   n(6, 'service', 'Auth Service', 'JWT / OAuth2', 600, 140, 'gRPC'),
