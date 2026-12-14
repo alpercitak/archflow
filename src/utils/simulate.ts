@@ -4,17 +4,30 @@ import {
   DEGRADED_CAPACITY_FACTOR,
   DEGRADED_LATENCY_FACTOR,
   MAX_QUEUE_FACTOR,
+  RETRY_DAMPING,
+  RETRY_FULL_STEP_PASSES,
   RETRY_MAX_PASSES,
   RETRY_TOLERANCE,
   ROUTING_TYPES,
   SIM_DEFAULTS,
   WARN_UTILIZATION,
 } from '@/stores/simulation/constants';
-import type { DiagramEdge, DiagramNode, NodeHealth, NodeType, SimNodeResult, SimResult, SimStatus } from '@/types';
+import type {
+  DiagramEdge,
+  DiagramNode,
+  NodeHealth,
+  NodeType,
+  RequestClass,
+  SimNodeResult,
+  SimResult,
+  SimStatus,
+} from '@/types';
 import { expectedAttempts } from '@/utils/expected-attempts';
 import { expectedSlowest } from '@/utils/expected-slowest';
 import { findBackEdges } from '@/utils/find-back-edges';
+import { goodput } from '@/utils/goodput';
 import { loadAt } from '@/utils/load-at';
+import { mergeClasses } from '@/utils/merge-classes';
 
 type SimNode = DiagramNode & { type: Exclude<NodeType, 'note'> };
 type Link = { edge: DiagramEdge; from: SimNode; to: SimNode };
@@ -69,7 +82,7 @@ const callsOf = (node: SimNode, outs: Array<Link>, health: ReadonlyMap<number, N
 
 /**
  * Pushes client request rates at time t (seconds) through the diagram in topological order and estimates latency and throughput.
- * Down nodes drop all inbound traffic. Load balancers and gateways route each request to one healthy target, weighted by share; other nodes call each target
+ * Down nodes drop all inbound traffic, and overloaded ones complete less the further past capacity they are. Load balancers and gateways route each request to one healthy target, weighted by share; other nodes call each target
  * for its share of requests. Cache and CDN hits are answered without calling onward.
  * A connection with retries sends failed requests again, which adds load downstream; a failed attempt takes as long as a successful one.
  * Edges that close a cycle, such as a drawn reply, carry no traffic.
@@ -130,7 +143,7 @@ export const simulate = (
       const { load, capacity, latencyMs } = paramsOf(node, t, nodeHealth);
       const generated = node.type === 'client' && !down ? load : 0;
       const inRps = generated + (inbound.get(node.id) ?? 0);
-      const processed = down ? 0 : Math.min(inRps, capacity);
+      const processed = down ? 0 : goodput(inRps, capacity);
       const served = down ? 0 : inRps === 0 ? 1 : processed / inRps;
 
       const calls = callsOf(
@@ -163,14 +176,17 @@ export const simulate = (
     }
 
     const expected = new Map<number, number>();
-    const success = new Map<number, number>();
+    const success = new Map<number, Array<RequestClass>>();
     for (const { node, result, calls, missRate, served } of results.toReversed()) {
-      const downstream = calls.map(({ link, p }) => ({
-        p,
-        ms: (expected.get(link.to.id) ?? 0) * (attempts.get(link.edge.id) ?? 1),
-        // The request is lost only if every attempt fails.
-        ok: 1 - (1 - (success.get(link.to.id) ?? 0)) ** ((link.edge.retries ?? 0) + 1),
-      }));
+      const downstream = calls.map(({ link, p }) => {
+        const tries = (link.edge.retries ?? 0) + 1;
+        return {
+          p,
+          ms: (expected.get(link.to.id) ?? 0) * (attempts.get(link.edge.id) ?? 1),
+          // A request is lost only if every attempt fails.
+          classes: (success.get(link.to.id) ?? []).map((c) => ({ weight: c.weight, ok: 1 - (1 - c.ok) ** tries })),
+        };
+      });
       const routing = ROUTING_TYPES.has(node.type);
       const detached = downstream.length === 0 || ASYNC_TYPES.has(node.type);
       const downstreamMs = detached
@@ -178,13 +194,29 @@ export const simulate = (
         : routing
           ? downstream.reduce((sum, c) => sum + c.p * c.ms, 0)
           : expectedSlowest(downstream);
+      // Routing sends a request to one target; otherwise it needs every target it calls to succeed.
       const reach = detached
-        ? 1
+        ? [{ weight: 1, ok: 1 }]
         : routing
-          ? downstream.reduce((sum, c) => sum + c.p * c.ok, 0)
-          : downstream.reduce((product, c) => product * (1 - c.p + c.p * c.ok), 1);
+          ? downstream.flatMap(({ p, classes }) => classes.map((c) => ({ weight: p * c.weight, ok: c.ok })))
+          : downstream.reduce(
+              (needs, { p, classes }) =>
+                mergeClasses(
+                  needs.flatMap((need) => [
+                    { weight: need.weight * (1 - p), ok: need.ok },
+                    ...classes.map((c) => ({ weight: need.weight * p * c.weight, ok: need.ok * c.ok })),
+                  ]),
+                ),
+              [{ weight: 1, ok: 1 }],
+            );
       expected.set(node.id, result.latencyMs + missRate * downstreamMs);
-      success.set(node.id, served * (1 - missRate + missRate * reach));
+      success.set(
+        node.id,
+        mergeClasses([
+          { weight: 1 - missRate, ok: served },
+          ...reach.map((c) => ({ weight: missRate * c.weight, ok: served * c.ok })),
+        ]),
+      );
     }
 
     return { edgeRps, results, expected, success };
@@ -197,13 +229,22 @@ export const simulate = (
     const next = new Map(
       retrying.map(({ edge, to }) => [
         edge.id,
-        expectedAttempts(1 - (pass.success.get(to.id) ?? 0), edge.retries ?? 0),
+        (pass.success.get(to.id) ?? []).reduce(
+          (sum, c) => sum + c.weight * expectedAttempts(1 - c.ok, edge.retries ?? 0),
+          0,
+        ),
       ]),
     );
     if ([...next].every(([id, count]) => Math.abs(count - (attempts.get(id) ?? 1)) < RETRY_TOLERANCE)) {
       break;
     }
-    attempts = next;
+    const step = i < RETRY_FULL_STEP_PASSES ? 1 : RETRY_DAMPING;
+    attempts = new Map(
+      [...next].map(([id, count]) => {
+        const previous = attempts.get(id) ?? 1;
+        return [id, previous + step * (count - previous)];
+      }),
+    );
     pass = run(attempts);
   }
   const { edgeRps, results, expected, success } = pass;
@@ -213,7 +254,7 @@ export const simulate = (
   for (const { node, result, calls } of results) {
     if (node.type === 'client' && calls.length > 0) {
       loadRps += result.inRps;
-      throughputRps += result.inRps * (success.get(node.id) ?? 0);
+      throughputRps += result.inRps * (success.get(node.id) ?? []).reduce((sum, c) => sum + c.weight * c.ok, 0);
     }
   }
   const droppedRps = loadRps - throughputRps;

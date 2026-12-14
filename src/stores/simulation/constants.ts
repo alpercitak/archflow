@@ -17,6 +17,10 @@ export const ROUTING_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(['lb', 'ga
 export const CACHING_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(['cache', 'cdn']);
 export const ASYNC_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(['queue']);
 
+// Capacity it costs to turn one request away, as a fraction of serving it. This is why an overloaded node gets slower
+// rather than holding at its limit: at 2x capacity it serves 75%, and at 5x nothing.
+export const REJECTION_COST = 0.2;
+
 export const WARN_UTILIZATION = 0.7;
 export const MAX_QUEUE_FACTOR = 20;
 export const DEGRADED_CAPACITY_FACTOR = 0.5;
@@ -26,6 +30,12 @@ export const MAX_RETRIES = 5;
 // Retries add load, which causes more failures and more retries; the simulation repeats until this settles.
 export const RETRY_MAX_PASSES = 500;
 export const RETRY_TOLERANCE = 1e-6;
+// A collapsing node sends less downstream, so full steps can bounce between two answers; after this many passes, take
+// smaller ones.
+export const RETRY_FULL_STEP_PASSES = 100;
+export const RETRY_DAMPING = 0.25;
+// Kinds of request tracked per node; beyond this, the most alike are merged.
+export const MAX_REQUEST_CLASSES = 8;
 
 export const SIM_TICK_MS = 100;
 export const SIM_SPEEDS = [1, 2, 5, 10] as const;

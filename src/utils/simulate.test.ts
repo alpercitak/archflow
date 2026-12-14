@@ -1,6 +1,7 @@
 import { DEFAULT_EDGES, DEFAULT_NODES } from '@/stores/diagram/constants';
 import { SIM_DEFAULTS } from '@/stores/simulation/constants';
 import type { DiagramEdge, DiagramNode, NodeType } from '@/types';
+import { goodput } from '@/utils/goodput';
 import { simulate } from '@/utils/simulate';
 import { describe, expect, test } from 'bun:test';
 
@@ -38,11 +39,11 @@ describe('simulate', () => {
     expect(simulate([node(1, 'client')], []).throughputRps).toBe(0);
   });
 
-  test('overload drops excess traffic', () => {
+  test('overload drops the excess, and rejecting it costs some capacity', () => {
     const result = simulate([node(1, 'client', { load: 500 }), node(2, 'service', { capacity: 300 })], [edge(1, 1, 2)]);
     expect(result.nodes.get(2)?.status).toBe('overloaded');
-    expect(result.droppedRps).toBe(200);
-    expect(result.throughputRps).toBe(300);
+    expect(result.droppedRps).toBe(250);
+    expect(result.throughputRps).toBe(250);
   });
 
   test('load balancer splits traffic evenly across outgoing edges', () => {
@@ -108,8 +109,8 @@ describe('simulate', () => {
       ],
       [edge(1, 1, 2), edge(2, 2, 3), edge(3, 2, 4)],
     );
-    expect(result.throughputRps).toBe(50);
-    expect(result.droppedRps).toBe(50);
+    expect(result.throughputRps).toBe(37.5);
+    expect(result.droppedRps).toBe(62.5);
   });
 
   test('notes and edges touching notes are ignored', () => {
@@ -216,8 +217,8 @@ describe('simulate', () => {
       new Map([[2, 'degraded']]),
     );
     expect(result.nodes.get(2)?.status).toBe('overloaded');
-    expect(result.droppedRps).toBe(50);
-    expect(result.throughputRps).toBe(150);
+    expect(result.droppedRps).toBe(62.5);
+    expect(result.throughputRps).toBe(137.5);
   });
 
   test('a down client generates no load', () => {
@@ -283,7 +284,7 @@ describe('replicas', () => {
     simulate([node(1, 'client', { load: 500 }), node(2, 'service', { capacity: 300, replicas })], [edge(1, 1, 2)]);
 
   test('multiply capacity', () => {
-    expect(run().droppedRps).toBe(200);
+    expect(run().droppedRps).toBe(250);
     expect(run(2).droppedRps).toBe(0);
     expect(run(2).nodes.get(2)?.utilization).toBeCloseTo(500 / 600);
   });
@@ -347,15 +348,25 @@ describe('retries', () => {
     expect(simulate(nodes, [retrying(1, 1, 2, 3)])).toEqual(simulate(nodes, [edge(1, 1, 2)]));
   });
 
-  test('pile extra load on an overloaded service without getting more through', () => {
+  test('turn a slight overload into a much lower throughput', () => {
     const nodes = [node(1, 'client', { load: 330 }), node(2, 'service', { capacity: 300 })];
+    const without = simulate(nodes, [edge(1, 1, 2)]);
     const result = simulate(nodes, [retrying(1, 1, 2, 2)]);
-    // Fails per attempt f, where f^3 = 1 - 300 / 330, so the service receives 300 / (1 - f).
-    const failure = (1 - 300 / 330) ** (1 / 3);
-    expect(result.nodes.get(2)?.inRps).toBeCloseTo(300 / (1 - failure), 2);
-    expect(result.edges.get(1)).toBeCloseTo(300 / (1 - failure), 2);
-    expect(result.throughputRps).toBeCloseTo(300, 2);
-    expect(result.droppedRps).toBeCloseTo(30, 2);
+    expect(without.throughputRps).toBeCloseTo(292.5);
+    expect(result.throughputRps).toBeLessThan(200);
+    // Settled: the service receives exactly the attempts its own failure rate produces.
+    const inRps = result.nodes.get(2)?.inRps ?? 0;
+    const failure = 1 - goodput(inRps, 300) / inRps;
+    expect(inRps).toBeCloseTo(330 * (1 + failure + failure ** 2), 2);
+    expect(result.throughputRps).toBeCloseTo(330 * (1 - failure ** 3), 2);
+  });
+
+  test('do not turn a cache miss into a hit', () => {
+    const nodes = [node(1, 'client', { load: 100 }), node(2, 'cdn', { hitPct: 80 }), node(3, 'service')];
+    const result = simulate(nodes, [retrying(1, 1, 2, 3), edge(2, 2, 3)], 0, new Map([[3, 'down']]));
+    // Only the 20 misses fail, and each is sent 4 times.
+    expect(result.throughputRps).toBeCloseTo(80);
+    expect(result.nodes.get(2)?.inRps).toBeCloseTo(80 + 20 * 4);
   });
 
   test('multiply through layers when the last one is down', () => {

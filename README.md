@@ -23,9 +23,9 @@ Toggle **Simulate** to push traffic through the diagram:
 
 - Clients generate load (req/s); traffic follows edges. Load balancers and gateways route each request to one healthy target; other nodes call all their targets
 - Each connection has a traffic share (default 100%): a service calls that target for that share of its requests, and load balancers and gateways use it as a relative weight. For cache-aside, set the database connection to the miss rate
-- A connection can have **retries** (up to 5): failed requests are sent again, which adds load where things are already failing, and retries on several layers multiply. Rejected requests cost the target nothing, so retries can also recover traffic that failed only some of the time
+- A connection can have **retries** (up to 5): failed requests are sent again, which adds load where things are already failing, and retries on several layers multiply. On an overloaded node, that extra load lowers what gets through, which can turn a slowdown into an outage
 - Caches and CDNs have a **Hit ratio**: hits are answered there, and only misses travel on
-- Each node handles up to its capacity; the excess is dropped
+- Each node handles up to its capacity. Past that, turning requests away costs capacity too, so an overloaded node completes less than its limit: 75% of it at twice the load, and nothing at five times
 - Latency grows with utilization (queueing), and each client gets an expected end-to-end latency
 - With nothing selected, the inspector reports the most load the system takes without drops, the nodes closest to their limit, and how many instances each would need; the status bar names the limiting node
 - Nodes turn green, amber (≥70%) or red (overloaded); edges show their req/s; the status bar shows throughput, dropped traffic and average latency

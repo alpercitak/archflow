@@ -74,6 +74,13 @@ export type SimStatus = 'idle' | 'ok' | 'warn' | 'overloaded' | 'down';
 
 export type NodeHealth = 'down' | 'degraded';
 
+// A share of requests that all have the same chance of succeeding. Requests differ in what they need (a cache miss,
+// an optional call), and a retry is the same request again, so it needs the same things.
+export interface RequestClass {
+  weight: number;
+  ok: number;
+}
+
 export interface SimNodeResult {
   inRps: number;
   utilization: number;
