@@ -14,6 +14,7 @@ Archflow is a lightweight architecture canvas for sketching systems the way team
 - Connect ports to draw flows; right-click or double-click a flow to label it, set its traffic share or delete it
 - Edit a node's label, sublabel and protocol in the inspector
 - Import and export JSON or YAML, export SVG or Mermaid
+- **Share** copies a link with the whole diagram compressed into it. There is no server copy, and very large diagrams make links that some chat tools cut off
 - Autosaves the diagram in your browser; **Example** restores the sample architecture
 
 ## Simulation
