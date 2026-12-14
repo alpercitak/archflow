@@ -5,7 +5,8 @@ import { cursorWorldAtom } from '@/stores/cursor';
 import { addNodeActionAtom, cancelConnectingActionAtom, selectedNodeIdAtom } from '@/stores/diagram';
 import { showToastAtom } from '@/stores/toast';
 import { isNodeTemplate } from '@/utils/diagram-guards';
-import { DROP_OFFSET } from '../constants';
+import { snapToGrid } from '@/utils/snap-to-grid';
+import { DROP_OFFSET, GRID_SIZE } from '../constants';
 import { useBoxSelect } from './box-select';
 import { useCanvasCoords } from './canvas-coords';
 import { useCanvasPan } from './canvas-pan';
@@ -99,7 +100,8 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
       return;
     }
     const pos = canvasCoords(e.clientX, e.clientY);
-    addNode({ item, x: pos.x - DROP_OFFSET.x, y: pos.y - DROP_OFFSET.y });
+    const snap = (value: number) => (e.altKey ? value : snapToGrid(value, GRID_SIZE));
+    addNode({ item, x: snap(pos.x - DROP_OFFSET.x), y: snap(pos.y - DROP_OFFSET.y) });
   };
 
   return { startDrag, onPointerDown, onPointerDownCapture, onDrop };

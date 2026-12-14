@@ -3,6 +3,8 @@ import { useCallback, useRef } from 'react';
 import { zoomAtom } from '@/stores/canvas';
 import { moveNodesActionAtom, selectedNodeIdAtom, selectedNodeIdsAtom, selectedNodesAtom } from '@/stores/diagram';
 import type { DiagramNode, Position } from '@/types';
+import { snapToGrid } from '@/utils/snap-to-grid';
+import { DRAG_THRESHOLD_PX, GRID_SIZE } from '../constants';
 
 type DragRef = {
   nodeId: number;
@@ -46,12 +48,20 @@ export const useNodeDrag = () => {
         return;
       }
       const zoom = store.get(zoomAtom);
-      const dx = (e.clientX - drag.startX) / zoom;
-      const dy = (e.clientY - drag.startY) / zoom;
-      if (!drag.moved && dx === 0 && dy === 0) {
+      const travelX = e.clientX - drag.startX;
+      const travelY = e.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(travelX, travelY) < DRAG_THRESHOLD_PX) {
         return;
       }
       drag.moved = true;
+      let dx = travelX / zoom;
+      let dy = travelY / zoom;
+      // The grabbed node lands on the grid and the rest keep their offsets from it. Alt places freely.
+      const grabbed = drag.origins.find(({ id }) => id === drag.nodeId);
+      if (grabbed && !e.altKey) {
+        dx = snapToGrid(grabbed.x + dx, GRID_SIZE) - grabbed.x;
+        dy = snapToGrid(grabbed.y + dy, GRID_SIZE) - grabbed.y;
+      }
       moveNodes({
         positions: new Map(drag.origins.map(({ id, x, y }) => [id, { x: x + dx, y: y + dy }])),
         historyKey: drag.historyKey,

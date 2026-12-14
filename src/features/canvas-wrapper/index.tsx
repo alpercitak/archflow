@@ -7,6 +7,7 @@ import EdgeConnector from './components/edge-connector';
 import EdgeLayer from './components/edge-layer';
 import NodeItem from './components/node-item';
 import SelectionBox from './components/selection-box';
+import { GRID_SIZE } from './constants';
 import { useCanvasEvents } from './hooks/canvas-events';
 import { useCanvasZoom } from './hooks/canvas-zoom';
 import { useKeyboardShortcuts } from './hooks/keyboard-shortcuts';
@@ -27,6 +28,12 @@ export default function CanvasWrapper() {
 
   const canvasStyle: CSSProperties = {
     transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+  };
+
+  // The dots move with the canvas, so snapped nodes line up with them. Each dot sits 1px into its tile.
+  const gridStyle: CSSProperties = {
+    backgroundSize: `${GRID_SIZE * zoom}px ${GRID_SIZE * zoom}px`,
+    backgroundPosition: `${panX - 1}px ${panY - 1}px`,
   };
 
   useEffect(() => {
@@ -50,6 +57,7 @@ export default function CanvasWrapper() {
     <div
       ref={wrapperRef}
       className={clsx(styles['canvas-wrapper'], styles['canvas-wrapper--panning'])}
+      style={gridStyle}
       onPointerDown={onPointerDown}
       onPointerDownCapture={onPointerDownCapture}
       onDragOver={(event) => event.preventDefault()}

@@ -9,7 +9,7 @@
 ## Editing
 
 - [x] Multi-select.
-- [ ] Snapping.
+- [x] Snapping.
 - [ ] Group boxes.
 
 ## Accessibility
