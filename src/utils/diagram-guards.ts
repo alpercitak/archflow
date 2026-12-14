@@ -8,6 +8,9 @@ export const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const isOptionalNumber = (value: unknown): boolean => value === undefined || Number.isFinite(value);
 
+const isOptionalReplicas = (value: unknown): boolean =>
+  value === undefined || (Number.isInteger(value) && Number(value) >= 1);
+
 const LOAD_PROFILE_KINDS: ReadonlyArray<LoadProfileKind> = ['ramp', 'spike', 'wave'];
 
 const isOptionalProfile = (value: unknown): boolean =>
@@ -44,6 +47,7 @@ export const isNode = (value: unknown): value is DiagramNode =>
   NODE_TYPES.includes(value.type as NodeType) &&
   isOptionalNumber(value.load) &&
   isOptionalNumber(value.capacity) &&
+  isOptionalReplicas(value.replicas) &&
   isOptionalNumber(value.latencyMs) &&
   isOptionalProfile(value.profile) &&
   isOptionalFault(value.fault);

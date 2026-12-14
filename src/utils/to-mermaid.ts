@@ -1,4 +1,5 @@
 import type { DiagramEdge, DiagramNode, NodeType } from '@/types';
+import { replicaSuffix } from '@/utils/replica-suffix';
 
 const SHAPES: Record<Exclude<NodeType, 'note'>, readonly [open: string, close: string]> = {
   cache: ['((', '))'],
@@ -19,7 +20,7 @@ const escapeText = (text: string): string => text.replace(/\r?\n/g, ' ').replace
 
 const toNodeLine = (node: ShapedNode): string => {
   const [open, close] = SHAPES[node.type];
-  const label = escapeText(node.label);
+  const label = escapeText([node.label, replicaSuffix(node)].filter(Boolean).join(' '));
   const text = node.meta ? `${label}<br/>${escapeText(node.meta)}` : label;
   return `n${node.id}${open}"${text}"${close}`;
 };

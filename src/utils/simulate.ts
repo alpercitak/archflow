@@ -20,7 +20,7 @@ const isSimNode = (node: DiagramNode): node is SimNode => node.type !== 'note';
 
 const paramsOf = (node: SimNode, t: number, health: NodeHealth | undefined) => {
   const defaults = SIM_DEFAULTS[node.type];
-  const capacity = node.capacity ?? defaults.capacity;
+  const capacity = (node.capacity ?? defaults.capacity) * (node.replicas ?? 1);
   const latencyMs = node.latencyMs ?? defaults.latencyMs;
   const degraded = health === 'degraded';
   return {

@@ -36,6 +36,8 @@ export interface DiagramNode extends Position {
   tag: string;
   load?: number;
   capacity?: number;
+  // Identical instances sharing the node's traffic; capacity is per instance. Absent means one.
+  replicas?: number;
   latencyMs?: number;
   profile?: LoadProfile;
   fault?: NodeFault;

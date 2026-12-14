@@ -63,10 +63,11 @@ export default function NodeInspector() {
           <>
             <NumberField
               node={selectedNode}
-              label="Capacity rps"
+              label="Rps each"
               field="capacity"
               placeholder={SIM_DEFAULTS[selectedNode.type].capacity}
             />
+            <NumberField node={selectedNode} label="Instances" field="replicas" placeholder={1} count />
             <NumberField
               node={selectedNode}
               label="Latency ms"

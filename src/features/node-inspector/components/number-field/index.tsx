@@ -9,11 +9,13 @@ import styles from '../input-field/index.module.css';
 interface Props {
   node: DiagramNode;
   label: string;
-  field: 'load' | 'capacity' | 'latencyMs';
+  field: 'load' | 'capacity' | 'replicas' | 'latencyMs';
   placeholder: number;
+  // Accepts whole numbers from 1 only.
+  count?: boolean;
 }
 
-export default function NumberField({ node, label, field, placeholder }: Props) {
+export default function NumberField({ node, label, field, placeholder, count = false }: Props) {
   const updateNode = useSetAtom(updateNodeActionAtom);
   const { historyKey, onFocus } = useEditHistoryKey();
 
@@ -28,7 +30,7 @@ export default function NumberField({ node, label, field, placeholder }: Props) 
       return;
     }
     const value = Number(raw);
-    if (!Number.isFinite(value) || value < 0) {
+    if (!Number.isFinite(value) || value < 0 || (count && (!Number.isInteger(value) || value < 1))) {
       return;
     }
     updateNode({ nodeId: node.id, updater: (prev) => ({ ...prev, [field]: value }), historyKey: historyKey.current });
@@ -39,7 +41,7 @@ export default function NumberField({ node, label, field, placeholder }: Props) 
       <span className={styles['input-field__label']}>{label}</span>
       <Input
         type="number"
-        min={0}
+        min={count ? 1 : 0}
         value={node[field] ?? ''}
         placeholder={String(placeholder)}
         onFocus={onFocus}

@@ -102,3 +102,9 @@
   color: var(--text3);
   line-height: 1.6;
 }
+.node-item__replicas {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text2);
+}

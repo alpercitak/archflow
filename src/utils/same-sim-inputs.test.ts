@@ -11,6 +11,7 @@ describe('sameSimInputs', () => {
 
   test('detects simulation changes', () => {
     expect(sameSimInputs([node], [{ ...node, capacity: 200 }])).toBe(false);
+    expect(sameSimInputs([node], [{ ...node, replicas: 2 }])).toBe(false);
     expect(sameSimInputs([node], [node, { ...node, id: 2 }])).toBe(false);
   });
 });

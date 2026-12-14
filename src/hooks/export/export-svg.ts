@@ -3,6 +3,7 @@ import type { NodeSize } from '@/stores/diagram/index.types';
 import type { DiagramEdge, DiagramNode, NodeType } from '@/types';
 import { getCubicPath } from '@/utils/cubic-path';
 import { getPortPosition } from '@/utils/port-position';
+import { replicaSuffix } from '@/utils/replica-suffix';
 import type { ExportResult } from './types';
 
 const EXPORT_PADDING = 48;
@@ -112,7 +113,7 @@ export const exportSvg = (
           <line x1="0" y1="${headerHeight}" x2="${width}" y2="${headerHeight}" stroke="${COLORS.border}" />
           <rect x="12" y="10" width="24" height="24" rx="5" fill="${nodeColor}" fill-opacity="0.12" />
           <circle cx="24" cy="22" r="5" fill="${nodeColor}" />
-          <text x="44" y="24" fill="${COLORS.text}" font-family="'DM Sans', sans-serif" font-size="12" font-weight="500">${escapeXml(node.label)}</text>
+          <text x="44" y="24" fill="${COLORS.text}" font-family="'DM Sans', sans-serif" font-size="12" font-weight="500">${escapeXml([node.label, replicaSuffix(node)].filter(Boolean).join(' '))}</text>
           <text x="12" y="54" fill="${COLORS.text3}" font-family="'IBM Plex Mono', monospace" font-size="10">${escapeXml(node.meta)}</text>
           <rect x="12" y="${Math.max(headerHeight + 22, height - 22)}" width="${tagWidth}" height="14" rx="3" fill="${nodeColor}" fill-opacity="0.12" />
           <text x="17" y="${Math.max(headerHeight + 32, height - 12)}" fill="${nodeColor}" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="500">${escapeXml(tagText)}</text>

@@ -34,7 +34,7 @@ Toggle **Simulate** to push traffic through the diagram:
 - Failures, degradations and recoveries appear as markers on the timeline chart, with the latest ones listed beside it
 - **Scenario** presets (Traffic spike, Service failure) replace the canvas with a ready-made run and start it
 
-Every node type has default capacity and latency; override them per node in the inspector.
+Every node type has default capacity and latency; override them per node in the inspector. Set **Instances** to run several copies of a node: capacity is per instance, and failing or degrading applies to all of them.
 
 ## Shortcuts
 

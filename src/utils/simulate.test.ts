@@ -277,3 +277,14 @@ describe('simulate', () => {
     expect(result.edges.get(10)).toBeCloseTo(Math.min(payment?.inRps ?? 0, SIM_DEFAULTS.service.capacity));
   });
 });
+
+describe('replicas', () => {
+  const run = (replicas?: number) =>
+    simulate([node(1, 'client', { load: 500 }), node(2, 'service', { capacity: 300, replicas })], [edge(1, 1, 2)]);
+
+  test('multiply capacity', () => {
+    expect(run().droppedRps).toBe(200);
+    expect(run(2).droppedRps).toBe(0);
+    expect(run(2).nodes.get(2)?.utilization).toBeCloseTo(500 / 600);
+  });
+});

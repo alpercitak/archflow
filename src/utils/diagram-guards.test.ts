@@ -77,6 +77,13 @@ describe('isNode', () => {
     expect(isNode({ ...node, y: Number.POSITIVE_INFINITY })).toBe(false);
   });
 
+  test('accepts only whole instance counts from 1', () => {
+    expect(isNode({ ...node, replicas: 3 })).toBe(true);
+    for (const replicas of [0, 1.5, -2, '3']) {
+      expect(isNode({ ...node, replicas })).toBe(false);
+    }
+  });
+
   test('rejects an infinite capacity', () => {
     expect(isNode({ ...node, capacity: Number.POSITIVE_INFINITY })).toBe(false);
   });
