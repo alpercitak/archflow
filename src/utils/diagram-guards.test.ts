@@ -72,6 +72,11 @@ describe('isNode', () => {
     expect(isNode({ ...node, capacity: '300' })).toBe(false);
   });
 
+  test('rejects positions that would be saved as null', () => {
+    expect(isNode({ ...node, x: Number.NaN })).toBe(false);
+    expect(isNode({ ...node, y: Number.POSITIVE_INFINITY })).toBe(false);
+  });
+
   test('rejects an infinite capacity', () => {
     expect(isNode({ ...node, capacity: Number.POSITIVE_INFINITY })).toBe(false);
   });

@@ -35,9 +35,9 @@ export const isNodeTemplate = (value: unknown): value is NodeTemplate =>
 
 export const isNode = (value: unknown): value is DiagramNode =>
   isObject(value) &&
-  typeof value.id === 'number' &&
-  typeof value.x === 'number' &&
-  typeof value.y === 'number' &&
+  Number.isFinite(value.id) &&
+  Number.isFinite(value.x) &&
+  Number.isFinite(value.y) &&
   typeof value.label === 'string' &&
   typeof value.meta === 'string' &&
   typeof value.tag === 'string' &&
@@ -50,9 +50,9 @@ export const isNode = (value: unknown): value is DiagramNode =>
 
 export const isEdge = (value: unknown): value is DiagramEdge =>
   isObject(value) &&
-  typeof value.id === 'number' &&
-  typeof value.from === 'number' &&
-  typeof value.to === 'number' &&
+  Number.isFinite(value.id) &&
+  Number.isFinite(value.from) &&
+  Number.isFinite(value.to) &&
   typeof value.label === 'string' &&
   PORTS.includes(value.fromPort as Port) &&
   PORTS.includes(value.toPort as Port);

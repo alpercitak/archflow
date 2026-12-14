@@ -70,6 +70,18 @@ describe('diagram history', () => {
     expect(createStore().get(nodesAtom)).toEqual(DEFAULT_NODES);
   });
 
+  test('keeps a copy of stored data it cannot load', () => {
+    for (const raw of ['[{"id":1,"x":null}]', 'not json']) {
+      memory.set('archflow:nodes', raw);
+      // Storage is read on import and again on subscribe.
+      const store = createStore();
+      const unsubscribe = store.sub(nodesAtom, () => {});
+      expect(store.get(nodesAtom)).toEqual(DEFAULT_NODES);
+      expect(memory.get('archflow:nodes:backup')).toBe(raw);
+      unsubscribe();
+    }
+  });
+
   test('a new change clears redo', () => {
     const store = createStore();
     store.set(deleteNodeActionAtom, 1);

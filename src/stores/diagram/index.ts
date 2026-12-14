@@ -27,7 +27,19 @@ const validatedStorage = <T extends { id: number }>(isItem: (value: unknown) => 
     ...storage,
     getItem: (key: string, initialValue: Array<T>) => {
       const value: unknown = storage.getItem(key, initialValue);
-      return Array.isArray(value) && value.every(isItem) && hasUniqueIds(value) ? value : initialValue;
+      if (value !== initialValue && Array.isArray(value) && value.every(isItem) && hasUniqueIds(value)) {
+        return value;
+      }
+      // The next edit overwrites the stored value, so keep a copy of data that could not be loaded.
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        try {
+          localStorage.setItem(`${key}:backup`, raw);
+        } catch {
+          // Storage is full; loading the example matters more than the copy.
+        }
+      }
+      return initialValue;
     },
     setItem: (key: string, value: Array<T>) => {
       clearTimeout(timer);
