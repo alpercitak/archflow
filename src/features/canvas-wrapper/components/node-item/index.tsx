@@ -7,8 +7,9 @@ import { contextMenuAtom } from '@/stores/context-menu';
 import {
   forgetNodeActionAtom,
   pendingConnectionAtom,
-  selectedNodeIdAtom,
+  selectedNodeIdsAtom,
   setNodeSizeActionAtom,
+  toggleNodeSelectionActionAtom,
 } from '@/stores/diagram';
 import {
   addedInstancesAtom,
@@ -31,7 +32,8 @@ interface NodeItemProps {
 const PORTS = ['top', 'right', 'bottom', 'left'] as const satisfies ReadonlyArray<Port>;
 
 function NodeItem({ node, startDrag }: NodeItemProps) {
-  const [selectedNodeId, setSelectedNodeId] = useAtom(selectedNodeIdAtom);
+  const [selectedNodeIds, setSelectedNodeIds] = useAtom(selectedNodeIdsAtom);
+  const toggleSelection = useSetAtom(toggleNodeSelectionActionAtom);
   const pendingConnection = useAtomValue(pendingConnectionAtom);
   const setContextMenu = useSetAtom(contextMenuAtom);
   const simResult = useAtomValue(simulationResultAtom);
@@ -64,20 +66,29 @@ function NodeItem({ node, startDrag }: NodeItemProps) {
     if (e.button !== 0) {
       return;
     }
-    setSelectedNodeId(node.id);
+    if (e.shiftKey || e.metaKey) {
+      // Kept from the canvas, which would clear the selection or start a pan.
+      e.stopPropagation();
+      e.preventDefault();
+      setContextMenu(null);
+      toggleSelection(node.id);
+      return;
+    }
     startDrag(e.nativeEvent, node);
   };
 
   const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
-    setSelectedNodeId(node.id);
+    if (!selectedNodeIds.has(node.id)) {
+      setSelectedNodeIds(new Set([node.id]));
+    }
     setContextMenu({ x: event.clientX, y: event.clientY, nodeId: node.id });
   };
 
   const connectingNode = pendingConnection?.nodeId === node.id;
   const className = clsx(
     styles['node-item'],
-    selectedNodeId === node.id && styles['node-item--selected'],
+    selectedNodeIds.has(node.id) && styles['node-item--selected'],
     connectingNode && styles['node-item--connection-source'],
     sim && styles[`node-item--sim-${sim.status}`],
     health === 'degraded' && styles['node-item--degraded'],

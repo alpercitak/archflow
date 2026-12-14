@@ -3,7 +3,7 @@ import { useAtomValue } from 'jotai';
 import { Circle, Diamond } from 'lucide-react';
 import { useMemo } from 'react';
 import NodeActions from '@/components/app/node-actions';
-import { edgesAtom, nodesAtom, selectedNodeIdAtom } from '@/stores/diagram';
+import { edgesAtom, nodesAtom, selectedNodeIdAtom, selectedNodesAtom } from '@/stores/diagram';
 import {
   addedInstancesAtom,
   capacityReportAtom,
@@ -29,6 +29,7 @@ export default function NodeInspector() {
   const report = useAtomValue(capacityReportAtom);
   const failedInstances = useAtomValue(failedInstancesAtom);
   const addedInstances = useAtomValue(addedInstancesAtom);
+  const selection = useAtomValue(selectedNodesAtom);
 
   const selectedNode = useMemo(() => nodes.find((node) => node.id === selectedNodeId) ?? null, [nodes, selectedNodeId]);
 
@@ -38,6 +39,22 @@ export default function NodeInspector() {
     }
     return edges.filter((edge) => edge.from === selectedNodeId || edge.to === selectedNodeId).length;
   }, [edges, selectedNodeId]);
+
+  const [first, second] = selection;
+  if (first && second) {
+    return (
+      <div className={styles['node-inspector']}>
+        <div className={styles['node-inspector__header']}>
+          <div className={styles['node-inspector__title']}>selection</div>
+          <div className={styles['node-inspector__name']}>{`${selection.length} nodes`}</div>
+        </div>
+        <div className={styles['node-inspector__section']}>
+          <div className={styles['node-inspector__section-title']}>Actions</div>
+          <NodeActions nodeId={first.id} />
+        </div>
+      </div>
+    );
+  }
 
   if (!selectedNode) {
     return (

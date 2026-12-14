@@ -6,6 +6,7 @@ import { nodesAtom } from '@/stores/diagram';
 import EdgeConnector from './components/edge-connector';
 import EdgeLayer from './components/edge-layer';
 import NodeItem from './components/node-item';
+import SelectionBox from './components/selection-box';
 import { useCanvasEvents } from './hooks/canvas-events';
 import { useCanvasZoom } from './hooks/canvas-zoom';
 import { useKeyboardShortcuts } from './hooks/keyboard-shortcuts';
@@ -60,6 +61,7 @@ export default function CanvasWrapper() {
         {nodes.map((node) => (
           <NodeItem key={node.id} node={node} startDrag={startDrag} />
         ))}
+        <SelectionBox />
       </div>
     </div>
   );

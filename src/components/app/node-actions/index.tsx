@@ -2,7 +2,13 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowRightFromLine, Copy, Gauge, Power, PowerOff, RotateCcw, X } from 'lucide-react';
 import Button from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
-import { deleteNodeActionAtom, duplicateNodeActionAtom, nodesAtom, startConnectingActionAtom } from '@/stores/diagram';
+import {
+  deleteNodesActionAtom,
+  duplicateNodesActionAtom,
+  nodesAtom,
+  selectedNodesAtom,
+  startConnectingActionAtom,
+} from '@/stores/diagram';
 import {
   addedInstancesAtom,
   failInstanceActionAtom,
@@ -19,9 +25,10 @@ interface Props {
 }
 
 export default function NodeActions({ nodeId }: Props) {
-  const duplicateNode = useSetAtom(duplicateNodeActionAtom);
+  const duplicateNodes = useSetAtom(duplicateNodesActionAtom);
   const startConnecting = useSetAtom(startConnectingActionAtom);
-  const deleteNode = useSetAtom(deleteNodeActionAtom);
+  const deleteNodes = useSetAtom(deleteNodesActionAtom);
+  const selected = useAtomValue(selectedNodesAtom);
   const simulating = useAtomValue(simulationEnabledAtom);
   const node = useAtomValue(nodesAtom).find((n) => n.id === nodeId);
   const health = useAtomValue(simHealthAtom).get(nodeId);
@@ -30,9 +37,26 @@ export default function NodeActions({ nodeId }: Props) {
   const failInstance = useSetAtom(failInstanceActionAtom);
   const added = useAtomValue(addedInstancesAtom).get(nodeId) ?? 0;
 
+  // On a node that is part of a larger selection, the actions apply to all of it.
+  if (selected.length > 1 && selected.some((n) => n.id === nodeId)) {
+    const ids = selected.map((n) => n.id);
+    return (
+      <div>
+        <Button onClick={() => duplicateNodes(ids)}>
+          <Icon icon={Copy} />
+          {`Duplicate ${ids.length} nodes`}
+        </Button>
+        <Button onClick={() => deleteNodes(ids)}>
+          <Icon icon={X} />
+          {`Delete ${ids.length} nodes`}
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <Button onClick={() => duplicateNode(nodeId)}>
+      <Button onClick={() => duplicateNodes([nodeId])}>
         <Icon icon={Copy} />
         Duplicate node
       </Button>
@@ -72,7 +96,7 @@ export default function NodeActions({ nodeId }: Props) {
         </>
       ) : null}
       <div className={styles['node-actions__divider']} />
-      <Button onClick={() => deleteNode(nodeId)}>
+      <Button onClick={() => deleteNodes([nodeId])}>
         <Icon icon={X} />
         Delete node
       </Button>

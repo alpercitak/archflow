@@ -13,6 +13,7 @@ Archflow is a lightweight architecture canvas for sketching systems the way team
 - Drag (or click) clients, gateways, load balancers, services, databases, caches, queues, storage and external APIs from the library onto a pannable, zoomable canvas
 - Connect ports to draw flows; right-click or double-click a flow to label it, set its traffic share, retries, timeout and circuit breaker or delete it
 - Edit a node's label, sublabel and protocol in the inspector
+- Select several nodes (⇧-click them, or ⇧-drag a box) to move, duplicate or delete them together
 - Import and export JSON or YAML, export SVG or Mermaid
 - **Fit view** brings the whole diagram on screen; opening a shared link or a file does it for you
 - **Share** copies a link with the whole diagram compressed into it. There is no server copy, and very large diagrams make links that some chat tools cut off
@@ -51,15 +52,18 @@ Every node type has default capacity and latency; override them per node in the 
 
 Scroll to pan the canvas; pinch or ⌘/Ctrl + scroll to zoom. On touch screens, drag to pan, pinch with two fingers to zoom, and tap a library item to add it.
 
-| Key                | Action                      |
-| ------------------ | --------------------------- |
-| Delete / Backspace | Delete selected node        |
-| ⌘/Ctrl + D         | Duplicate selected node     |
-| ⌘/Ctrl + 0         | Reset view                  |
-| ⇧ + 1              | Fit the diagram to the view |
-| ⌘/Ctrl + Z         | Undo                        |
-| ⇧ + ⌘/Ctrl + Z     | Redo                        |
-| Esc                | Deselect, cancel connection |
+| Key                | Action                       |
+| ------------------ | ---------------------------- |
+| ⇧ / ⌘ + click      | Add or remove from selection |
+| ⇧ + drag           | Select the nodes in a box    |
+| ⌘/Ctrl + A         | Select all nodes             |
+| Delete / Backspace | Delete selected nodes        |
+| ⌘/Ctrl + D         | Duplicate selected nodes     |
+| ⌘/Ctrl + 0         | Reset view                   |
+| ⇧ + 1              | Fit the diagram to the view  |
+| ⌘/Ctrl + Z         | Undo                         |
+| ⇧ + ⌘/Ctrl + Z     | Redo                         |
+| Esc                | Deselect, cancel connection  |
 
 ## Development
 

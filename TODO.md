@@ -8,7 +8,7 @@
 
 ## Editing
 
-- [ ] Multi-select.
+- [x] Multi-select.
 - [ ] Snapping.
 - [ ] Group boxes.
 

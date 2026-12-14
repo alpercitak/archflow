@@ -1,0 +1,6 @@
+.selection-box {
+  position: absolute;
+  border: 1px solid var(--accent);
+  background: rgba(79, 142, 247, 0.1);
+  pointer-events: none;
+}

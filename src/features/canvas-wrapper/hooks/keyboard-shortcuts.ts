@@ -4,17 +4,20 @@ import { fitViewActionAtom, resetViewAtom } from '@/stores/canvas';
 import { contextMenuAtom } from '@/stores/context-menu';
 import {
   cancelConnectingActionAtom,
-  deleteNodeActionAtom,
-  duplicateNodeActionAtom,
+  deleteNodesActionAtom,
+  duplicateNodesActionAtom,
   redoActionAtom,
+  selectAllNodesActionAtom,
   selectedNodeIdAtom,
+  selectedNodesAtom,
   undoActionAtom,
 } from '@/stores/diagram';
 
 export const useKeyboardShortcuts = () => {
   const store = useStore();
-  const deleteNode = useSetAtom(deleteNodeActionAtom);
-  const duplicateNode = useSetAtom(duplicateNodeActionAtom);
+  const deleteNodes = useSetAtom(deleteNodesActionAtom);
+  const duplicateNodes = useSetAtom(duplicateNodesActionAtom);
+  const selectAllNodes = useSetAtom(selectAllNodesActionAtom);
   const cancelConnecting = useSetAtom(cancelConnectingActionAtom);
   const setSelectedNodeId = useSetAtom(selectedNodeIdAtom);
   const setContextMenu = useSetAtom(contextMenuAtom);
@@ -34,19 +37,23 @@ export const useKeyboardShortcuts = () => {
       // A dropdown takes no text, so only deletion is blocked there; undo still works.
       const inField = editing || target?.tagName === 'SELECT';
 
-      const selectedNodeId = store.get(selectedNodeIdAtom);
+      const selectedIds = store.get(selectedNodesAtom).map((node) => node.id);
 
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !inField && selectedNodeId) {
-        deleteNode(selectedNodeId);
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !inField && selectedIds.length > 0) {
+        deleteNodes(selectedIds);
       }
       if (e.key === 'Escape') {
         cancelConnecting();
         setSelectedNodeId(null);
         setContextMenu(null);
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && !editing && selectedNodeId) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && !editing && selectedIds.length > 0) {
         e.preventDefault();
-        duplicateNode(selectedNodeId);
+        duplicateNodes(selectedIds);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a' && !inField) {
+        e.preventDefault();
+        selectAllNodes();
       }
       // By position, since Shift + 1 types a different character on each layout.
       if (e.shiftKey && e.code === 'Digit1' && !e.metaKey && !e.ctrlKey && !inField) {
@@ -72,11 +79,12 @@ export const useKeyboardShortcuts = () => {
   }, [
     store,
     setContextMenu,
-    deleteNode,
+    deleteNodes,
     setSelectedNodeId,
     resetView,
     fitView,
-    duplicateNode,
+    duplicateNodes,
+    selectAllNodes,
     cancelConnecting,
     undo,
     redo,

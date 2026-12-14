@@ -1,15 +1,15 @@
 import { useSetAtom, useStore } from 'jotai';
 import { useCallback, useRef } from 'react';
 import { zoomAtom } from '@/stores/canvas';
-import { updateNodeActionAtom } from '@/stores/diagram';
-import type { DiagramNode } from '@/types';
+import { moveNodesActionAtom, selectedNodeIdAtom, selectedNodeIdsAtom, selectedNodesAtom } from '@/stores/diagram';
+import type { DiagramNode, Position } from '@/types';
 
 type DragRef = {
   nodeId: number;
   startX: number;
   startY: number;
-  originX: number;
-  originY: number;
+  origins: ReadonlyArray<{ id: number } & Position>;
+  moved: boolean;
   historyKey: string;
 };
 
@@ -17,19 +17,27 @@ export type StartDrag = (e: PointerEvent, node: DiagramNode) => void;
 
 export const useNodeDrag = () => {
   const store = useStore();
-  const updateNode = useSetAtom(updateNodeActionAtom);
+  const moveNodes = useSetAtom(moveNodesActionAtom);
+  const selectNode = useSetAtom(selectedNodeIdAtom);
   const dragRef = useRef<DragRef | null>(null);
 
-  const startDrag = useCallback<StartDrag>((e: PointerEvent, node: DiagramNode) => {
-    dragRef.current = {
-      nodeId: node.id,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: node.x,
-      originY: node.y,
-      historyKey: `drag:${e.timeStamp}`,
-    };
-  }, []);
+  // A selected node drags the whole selection with it; any other node becomes the selection.
+  const startDrag = useCallback<StartDrag>(
+    (e: PointerEvent, node: DiagramNode) => {
+      if (!store.get(selectedNodeIdsAtom).has(node.id)) {
+        selectNode(node.id);
+      }
+      dragRef.current = {
+        nodeId: node.id,
+        startX: e.clientX,
+        startY: e.clientY,
+        origins: store.get(selectedNodesAtom).map(({ id, x, y }) => ({ id, x, y })),
+        moved: false,
+        historyKey: `drag:${e.timeStamp}`,
+      };
+    },
+    [store, selectNode],
+  );
 
   const onPointerMove = useCallback(
     (e: PointerEvent) => {
@@ -40,18 +48,26 @@ export const useNodeDrag = () => {
       const zoom = store.get(zoomAtom);
       const dx = (e.clientX - drag.startX) / zoom;
       const dy = (e.clientY - drag.startY) / zoom;
-      updateNode({
-        nodeId: drag.nodeId,
-        updater: (n) => ({ ...n, x: drag.originX + dx, y: drag.originY + dy }),
+      if (!drag.moved && dx === 0 && dy === 0) {
+        return;
+      }
+      drag.moved = true;
+      moveNodes({
+        positions: new Map(drag.origins.map(({ id, x, y }) => [id, { x: x + dx, y: y + dy }])),
         historyKey: drag.historyKey,
       });
     },
-    [store, updateNode],
+    [store, moveNodes],
   );
 
+  // A click without movement on one of several selected nodes narrows the selection to it.
   const onPointerUp = useCallback(() => {
+    const drag = dragRef.current;
+    if (drag && !drag.moved) {
+      selectNode(drag.nodeId);
+    }
     dragRef.current = null;
-  }, []);
+  }, [selectNode]);
 
   return { startDrag, onPointerMove, onPointerUp, dragRef };
 };

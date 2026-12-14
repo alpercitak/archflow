@@ -5,11 +5,17 @@ import { DEFAULT_EDGES, DEFAULT_NODES } from './constants';
 const {
   addNodeActionAtom,
   deleteEdgeActionAtom,
-  deleteNodeActionAtom,
-  duplicateNodeActionAtom,
+  deleteNodesActionAtom,
+  duplicateNodesActionAtom,
   edgesAtom,
+  moveNodesActionAtom,
   nodesAtom,
   redoActionAtom,
+  selectAllNodesActionAtom,
+  selectedNodeIdAtom,
+  selectedNodesAtom,
+  selectInBoxActionAtom,
+  toggleNodeSelectionActionAtom,
   undoActionAtom,
   updateEdgeLabelActionAtom,
   updateNodeActionAtom,
@@ -26,7 +32,7 @@ describe('diagram history', () => {
 
   test('undoes and redoes a delete', () => {
     const store = createStore();
-    store.set(deleteNodeActionAtom, 1);
+    store.set(deleteNodesActionAtom, [1]);
     expect(store.get(nodesAtom).some((n) => n.id === 1)).toBe(false);
     store.set(undoActionAtom);
     expect(store.get(nodesAtom)).toEqual(DEFAULT_NODES);
@@ -74,17 +80,76 @@ describe('diagram history', () => {
   test('duplicating keeps the node settings', () => {
     const store = createStore();
     store.set(updateNodeActionAtom, { nodeId: 6, updater: (n) => ({ ...n, capacity: 50, replicas: 3 }) });
-    store.set(duplicateNodeActionAtom, 6);
+    store.set(duplicateNodesActionAtom, [6]);
     expect(store.get(nodesAtom).at(-1)).toMatchObject({ label: 'Auth Service copy', capacity: 50, replicas: 3 });
   });
 
   test('a new change clears redo', () => {
     const store = createStore();
-    store.set(deleteNodeActionAtom, 1);
+    store.set(deleteNodesActionAtom, [1]);
     store.set(undoActionAtom);
     store.set(addNodeActionAtom, { item: { type: 'note', label: 'Note', meta: '' } });
     store.set(redoActionAtom);
     expect(store.get(nodesAtom).some((n) => n.id === 1)).toBe(true);
+  });
+});
+
+describe('multi-select', () => {
+  beforeEach(() => localStorage.clear());
+
+  const idsOf = (store: ReturnType<typeof createStore>) => store.get(selectedNodesAtom).map((node) => node.id);
+
+  test('toggles nodes in and out, with a single id only when one is selected', () => {
+    const store = createStore();
+    store.set(selectedNodeIdAtom, 1);
+    store.set(toggleNodeSelectionActionAtom, 2);
+    expect(idsOf(store)).toEqual([1, 2]);
+    expect(store.get(selectedNodeIdAtom)).toBeNull();
+    store.set(toggleNodeSelectionActionAtom, 1);
+    expect(store.get(selectedNodeIdAtom)).toBe(2);
+  });
+
+  test('a box adds the nodes it touches to what was selected', () => {
+    const store = createStore();
+    store.set(selectInBoxActionAtom, { a: { x: 50, y: 350 }, b: { x: 0, y: 190 }, base: new Set([12]) });
+    expect(idsOf(store)).toEqual([1, 2, 12]);
+  });
+
+  test('deletes the selection and its connections in one undo step', () => {
+    const store = createStore();
+    store.set(selectAllNodesActionAtom);
+    store.set(deleteNodesActionAtom, idsOf(store));
+    expect(store.get(nodesAtom)).toEqual([]);
+    expect(store.get(edgesAtom)).toEqual([]);
+    store.set(undoActionAtom);
+    expect(store.get(nodesAtom)).toEqual(DEFAULT_NODES);
+    expect(store.get(edgesAtom)).toEqual(DEFAULT_EDGES);
+  });
+
+  test('duplicates the connections among the copies only, and selects the copies', () => {
+    const store = createStore();
+    store.set(duplicateNodesActionAtom, [4, 5]);
+    expect(idsOf(store)).toEqual([13, 14]);
+    expect(store.get(edgesAtom).slice(DEFAULT_EDGES.length)).toMatchObject([{ id: 13, from: 13, to: 14 }]);
+  });
+
+  test('moves several nodes as one drag step', () => {
+    const store = createStore();
+    const move = (x: number) => ({
+      positions: new Map([
+        [1, { x, y: 0 }],
+        [2, { x, y: 10 }],
+      ]),
+      historyKey: 'drag:1',
+    });
+    store.set(moveNodesActionAtom, move(100));
+    store.set(moveNodesActionAtom, move(200));
+    expect(store.get(nodesAtom).slice(0, 2)).toMatchObject([
+      { x: 200, y: 0 },
+      { x: 200, y: 10 },
+    ]);
+    store.set(undoActionAtom);
+    expect(store.get(nodesAtom)).toEqual(DEFAULT_NODES);
   });
 });
 

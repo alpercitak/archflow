@@ -2,10 +2,11 @@ import { type Atom, atom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
 import { contextMenuAtom } from '@/stores/context-menu';
 import { showToastAtom } from '@/stores/toast';
-import type { ConnectingState, DiagramEdge, DiagramNode, Port } from '@/types';
+import type { ConnectingState, DiagramEdge, DiagramNode, Port, Position } from '@/types';
 import { hasUniqueIds, isEdge, isNode } from '@/utils/diagram-guards';
 import { getRandomNodePosition } from '@/utils/node-position';
 import { getNodeTag } from '@/utils/node-tag';
+import { nodesInBox } from '@/utils/nodes-in-box';
 import { DEFAULT_EDGES, DEFAULT_NODES, HISTORY_LIMIT, PERSIST_DELAY_MS } from './constants';
 import type { AddNodeArgs, DiagramSnapshot, NodeSize, UpdateNodeArgs } from './index.types';
 
@@ -107,12 +108,35 @@ export const nodesAtom = atomWithStorage<Array<DiagramNode>>(
   { getOnInit: true },
 );
 
-export const selectedNodeIdAtom = atom<number | null>(null);
+export const selectedNodeIdsAtom = atom<ReadonlySet<number>>(new Set<number>());
 
-export const selectedNodeAtom = atom((get) => {
-  const nodes = get(nodesAtom);
-  const id = get(selectedNodeIdAtom);
-  return nodes.find((n) => n.id === id) || null;
+// Skips ids that undo or import removed from the diagram.
+export const selectedNodesAtom = atom((get) => {
+  const ids = get(selectedNodeIdsAtom);
+  return get(nodesAtom).filter((node) => ids.has(node.id));
+});
+
+// The one selected node, or null when none or several are. Setting it replaces the whole selection.
+export const selectedNodeIdAtom = atom(
+  (get) => {
+    const [first, second] = get(selectedNodesAtom);
+    return first && !second ? first.id : null;
+  },
+  (_, set, nodeId: number | null) => set(selectedNodeIdsAtom, new Set(nodeId === null ? [] : [nodeId])),
+);
+
+export const toggleNodeSelectionActionAtom = atom(null, (_, set, nodeId: number) => {
+  set(selectedNodeIdsAtom, (prev) => {
+    const next = new Set(prev);
+    if (!next.delete(nodeId)) {
+      next.add(nodeId);
+    }
+    return next;
+  });
+});
+
+export const selectAllNodesActionAtom = atom(null, (get, set) => {
+  set(selectedNodeIdsAtom, new Set(get(nodesAtom).map((node) => node.id)));
 });
 
 export const addNodeActionAtom = atom(null, (get, set, { item, x, y }: AddNodeArgs) => {
@@ -136,44 +160,75 @@ export const updateNodeActionAtom = atom(null, (_, set, { nodeId, updater, histo
   set(nodesAtom, (current) => current.map((node) => (node.id === nodeId ? updater(node) : node)));
 });
 
-export const duplicateNodeActionAtom = atom(null, (get, set, nodeId: number) => {
-  const nodes = get(nodesAtom);
-  const originalNode = nodes.find((n) => n.id === nodeId);
+// The rectangle being dragged out on the canvas, in canvas coordinates.
+export const selectionBoxAtom = atom<{ a: Position; b: Position } | null>(null);
 
-  if (!originalNode) {
+// `base` is what was selected when the box started; the box adds to it.
+export const selectInBoxActionAtom = atom(
+  null,
+  (get, set, { a, b, base }: { a: Position; b: Position; base: ReadonlySet<number> }) => {
+    set(selectionBoxAtom, { a, b });
+    set(selectedNodeIdsAtom, new Set([...base, ...nodesInBox(get(nodesAtom), get(nodeSizesAtom), a, b)]));
+  },
+);
+
+export const moveNodesActionAtom = atom(
+  null,
+  (_, set, { positions, historyKey }: { positions: ReadonlyMap<number, Position>; historyKey: string }) => {
+    set(checkpointActionAtom, historyKey);
+    set(nodesAtom, (current) => current.map((node) => ({ ...node, ...positions.get(node.id) })));
+  },
+);
+
+// Copies keep the connections among themselves, not those to the rest of the diagram.
+export const duplicateNodesActionAtom = atom(null, (get, set, nodeIds: ReadonlyArray<number>) => {
+  const nodes = get(nodesAtom);
+  const originals = nodes.filter((node) => nodeIds.includes(node.id));
+
+  if (originals.length === 0) {
     return;
   }
 
-  const copy: DiagramNode = {
-    ...originalNode,
-    id: getNextId(nodes),
-    label: `${originalNode.label} copy`,
-    x: originalNode.x + 30,
-    y: originalNode.y + 30,
-  };
-  set(checkpointActionAtom);
-  set(nodesAtom, (prev) => [...prev, copy]);
-  set(selectedNodeIdAtom, copy.id);
+  const firstNodeId = getNextId(nodes);
+  const copyIds = new Map(originals.map((node, index) => [node.id, firstNodeId + index]));
+  const copies = originals.map((node, index) => ({
+    ...node,
+    id: firstNodeId + index,
+    label: `${node.label} copy`,
+    x: node.x + 30,
+    y: node.y + 30,
+  }));
 
-  set(showToastAtom, 'Node duplicated');
+  const edges = get(edgesAtom);
+  let edgeId = getNextId(edges);
+  const edgeCopies = edges.flatMap((edge) => {
+    const from = copyIds.get(edge.from);
+    const to = copyIds.get(edge.to);
+    return from === undefined || to === undefined ? [] : [{ ...edge, id: edgeId++, from, to }];
+  });
+
+  set(checkpointActionAtom);
+  set(nodesAtom, (prev) => [...prev, ...copies]);
+  set(edgesAtom, (prev) => [...prev, ...edgeCopies]);
+  set(selectedNodeIdsAtom, new Set(copyIds.values()));
+  set(contextMenuAtom, null);
+
+  set(showToastAtom, copies.length === 1 ? 'Node duplicated' : `${copies.length} nodes duplicated`);
 });
 
-export const deleteNodeActionAtom = atom(null, (get, set, nodeId: number) => {
+export const deleteNodesActionAtom = atom(null, (get, set, nodeIds: ReadonlyArray<number>) => {
+  const ids = new Set(nodeIds);
   set(checkpointActionAtom);
-  set(nodesAtom, (prev) => prev.filter((node) => node.id !== nodeId));
-  set(edgesAtom, (prev) => prev.filter((edge) => edge.from !== nodeId && edge.to !== nodeId));
-
-  const currentSelectedId = get(selectedNodeIdAtom);
-  if (currentSelectedId === nodeId) {
-    set(selectedNodeIdAtom, null);
-  }
+  set(nodesAtom, (prev) => prev.filter((node) => !ids.has(node.id)));
+  set(edgesAtom, (prev) => prev.filter((edge) => !ids.has(edge.from) && !ids.has(edge.to)));
+  set(selectedNodeIdsAtom, (prev) => new Set([...prev].filter((id) => !ids.has(id))));
 
   const pending = get(pendingConnectionAtom);
-  if (pending?.nodeId === nodeId) {
+  if (pending && ids.has(pending.nodeId)) {
     set(pendingConnectionAtom, null);
   }
 
-  set(showToastAtom, 'Node deleted');
+  set(showToastAtom, ids.size === 1 ? 'Node deleted' : `${ids.size} nodes deleted`);
   set(contextMenuAtom, null);
 });
 

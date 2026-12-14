@@ -6,6 +6,7 @@ import { addNodeActionAtom, cancelConnectingActionAtom, selectedNodeIdAtom } fro
 import { showToastAtom } from '@/stores/toast';
 import { isNodeTemplate } from '@/utils/diagram-guards';
 import { DROP_OFFSET } from '../constants';
+import { useBoxSelect } from './box-select';
 import { useCanvasCoords } from './canvas-coords';
 import { useCanvasPan } from './canvas-pan';
 import { useCanvasPinch } from './canvas-pinch';
@@ -16,6 +17,7 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
   const { startPan, onPointerMove: panMove, onPointerUp: panUp } = useCanvasPan();
   const { addTouch, moveTouch, removeTouch } = useCanvasPinch(wrapperRef);
   const { canvasCoords } = useCanvasCoords(wrapperRef);
+  const { startBox, onPointerMove: boxMove, onPointerUp: boxUp } = useBoxSelect(canvasCoords);
 
   const setContextMenu = useSetAtom(contextMenuAtom);
   const setCursorWorld = useSetAtom(cursorWorldAtom);
@@ -31,6 +33,7 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
       }
       dragMove(e);
       panMove(e);
+      boxMove(e);
       setCursorWorld(canvasCoords(e.clientX, e.clientY));
     };
 
@@ -38,6 +41,7 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
       removeTouch(e);
       dragUp();
       panUp();
+      boxUp();
     };
 
     window.addEventListener('pointermove', onPointerMove);
@@ -49,7 +53,7 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [panUp, dragMove, setCursorWorld, panMove, dragUp, canvasCoords, moveTouch, removeTouch]);
+  }, [panUp, dragMove, setCursorWorld, panMove, dragUp, boxMove, boxUp, canvasCoords, moveTouch, removeTouch]);
 
   // Runs before node and port handlers, so a second finger starts a pinch instead of a drag or connection.
   const onPointerDownCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -57,6 +61,7 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
       e.stopPropagation();
       dragUp();
       panUp();
+      boxUp();
     }
   };
 
@@ -66,10 +71,14 @@ export const useCanvasEvents = (wrapperRef: RefObject<HTMLDivElement | null>) =>
       return;
     }
     cancelConnecting();
-    setSelectedNodeId(null);
-    // The right button is for the context menu.
-    if (e.button !== 2) {
-      startPan(e);
+    if (e.shiftKey && e.button === 0) {
+      startBox(e);
+    } else {
+      setSelectedNodeId(null);
+      // The right button is for the context menu.
+      if (e.button !== 2) {
+        startPan(e);
+      }
     }
     e.preventDefault();
   };
