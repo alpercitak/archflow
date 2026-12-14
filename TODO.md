@@ -1,13 +1,5 @@
 # TODO
 
-## Editing
-
-- [x] Group boxes.
-
-## Accessibility
-
-- [ ] Reach and operate canvas nodes from the keyboard.
-
 ## Housekeeping
 
 - [ ] Add a description and preview image to `index.html`, so shared links look right in chat.
